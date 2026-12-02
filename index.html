@@ -51,6 +51,8 @@ td.empty{text-align:center;color:var(--mut);padding:24px}
 .sum{background:#f1f5f9;border-radius:8px;padding:10px 14px;margin:10px 0}
 .hint{font-size:12px;color:var(--mut);margin-top:6px}
 .checks label{display:inline-flex;gap:6px;margin:4px 0 4px 14px;align-items:center}
+.dd{position:absolute;top:100%;right:0;left:0;background:#fff;border:1px solid #cbd5e1;border-radius:8px;max-height:260px;overflow:auto;z-index:20;box-shadow:0 6px 16px rgba(0,0,0,.15)}.dd div{padding:8px 10px;cursor:pointer}.dd div:hover{background:#eaf2fb}
+#bar{position:fixed;top:0;left:0;right:0;height:3px;z-index:100;background:repeating-linear-gradient(90deg,#1d5fa7 0,#60a5fa 100px,#1d5fa7 200px);background-size:200px 3px;animation:mv .8s linear infinite}@keyframes mv{to{background-position:200px 0}}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:11px 20px;border-radius:10px;color:#fff;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw}
 #toast.show{opacity:1}#toast.ok{background:#166534}#toast.err{background:#b00020}
 @media(max-width:800px){.app{flex-direction:column}aside{width:auto;height:auto;position:static}aside nav{flex-direction:row;flex-wrap:wrap}main{padding:12px}}
@@ -95,8 +97,7 @@ td.empty{text-align:center;color:var(--mut);padding:24px}
       <div data-write>
         <h3>تسجيل حركة إدخال / إخراج</h3>
         <div class="row">
-          <div class="f">المادة (رقم أو اسم)<input id="opItem" list="itemsList" placeholder="ابحث…" style="width:240px" autocomplete="off"></div>
-          <datalist id="itemsList"></datalist>
+          <div class="f" style="position:relative">المادة (رقم أو اسم)<input id="opItem" placeholder="ابدأ الكتابة…" style="width:260px" autocomplete="off"><div id="opDD" class="dd" hidden></div></div>
           <div class="f">النوع<select id="opType"><option value="">اختر</option><option>إدخال</option><option>إخراج</option></select></div>
           <div class="f">الكمية<input id="opQty" type="number" min="0.01" step="any" style="width:110px"></div>
           <div class="f">التاريخ<input id="opDate" type="date"></div>
@@ -107,8 +108,8 @@ td.empty{text-align:center;color:var(--mut);padding:24px}
         <div class="hint" id="opBal"></div>
       </div>
       <h3 style="margin-top:18px">سجل العمليات</h3>
-      <div class="tw"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>النوع</th><th>رقم المادة</th><th>المادة</th><th>الكمية</th><th>المستند</th><th>ملاحظات</th><th>الحالة</th></tr></thead><tbody id="opsBody"></tbody></table></div>
-      <div class="pager" id="opsPager"></div>
+      <div class="tw"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>النوع</th><th>رقم المادة</th><th>المادة</th><th>الكمية</th><th>المستند</th><th>ملاحظات</th><th>الحالة</th><th>المنفّذ</th></tr></thead><tbody id="opsBody"></tbody></table></div>
+      <div class="hint" id="opsNote"></div><div class="pager" id="opsPager"></div>
     </section>
 
     <section class="card sec" id="secItems" hidden>
@@ -123,6 +124,7 @@ td.empty{text-align:center;color:var(--mut);padding:24px}
         </div>
       </div>
       <h3 style="margin-top:18px">المواد والأرصدة <button class="sub" id="btnExpItems" style="margin-right:10px;padding:4px 12px">تصدير Excel</button></h3>
+      <input id="itemQ" placeholder="بحث في المواد…" style="width:260px;margin-top:6px">
       <div class="tw"><table><thead><tr><th>رقم</th><th>المادة</th><th>الوحدة</th><th>الصنف</th><th>أول المدة</th><th>الرصيد الحالي</th></tr></thead><tbody id="itemsBody"></tbody></table></div>
       <div class="pager" id="itemsPager"></div>
     </section>
@@ -135,7 +137,7 @@ td.empty{text-align:center;color:var(--mut);padding:24px}
         <button class="sub" id="btnPrint">طباعة</button><button class="sub" id="btnExpOps">تصدير Excel</button>
       </div>
       <div class="sum" id="rpSum"></div>
-      <div class="tw"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>النوع</th><th>رقم المادة</th><th>المادة</th><th>الكمية</th><th>المستند</th><th>ملاحظات</th><th>الحالة</th></tr></thead><tbody id="repBody"></tbody></table></div>
+      <div class="tw"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>النوع</th><th>رقم المادة</th><th>المادة</th><th>الكمية</th><th>المستند</th><th>ملاحظات</th><th>الحالة</th><th>المنفّذ</th></tr></thead><tbody id="repBody"></tbody></table></div>
       <div class="pager" id="repPager"></div>
     </section>
 
@@ -168,7 +170,7 @@ td.empty{text-align:center;color:var(--mut);padding:24px}
   </main>
 </div>
 
-<div id="toast"></div>
+<div id="bar" hidden></div><div id="toast"></div>
 <script src="./app.js"></script>
 </body>
 </html>
