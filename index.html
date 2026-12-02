@@ -1,1297 +1,174 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>نظام إدارة مستودعات شركة مياه طرطوس</title>
-  <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#1d5fa7">
-  <link rel="apple-touch-icon" href="./icon-192.png">
-  <style>
-    body {
-      font-family: Tahoma, Arial, sans-serif;
-      margin: 0;
-      padding: 14px;
-      background: #eef2f6;
-      color: #1f2937;
-      font-size: 14px;
-    }
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: #ffffff;
-      padding: 10px 14px;
-      border: 1px solid #d1d9e0;
-      border-radius: 6px;
-      margin-bottom: 12px;
-    }
-    .auth-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      background: #f8fafc;
-      padding: 10px 14px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      margin-bottom: 12px;
-    }
-    .nav-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-    button {
-      cursor: pointer;
-      padding: 7px 14px;
-      border: 1px solid #1d5fa7;
-      background: #1d5fa7;
-      color: #ffffff;
-      border-radius: 4px;
-      font-size: 13px;
-    }
-    button.sub {
-      background: #ffffff;
-      color: #1d5fa7;
-    }
-    button.danger {
-      background: #b00020;
-      border-color: #b00020;
-      color: #ffffff;
-    }
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    input, select {
-      padding: 6px 8px;
-      border: 1px solid #cbd5e1;
-      border-radius: 4px;
-      font-size: 13px;
-      font-family: Tahoma, Arial, sans-serif;
-    }
-    input[readonly], input:disabled {
-      background: #f3f4f6;
-      color: #111827;
-    }
-    .panel {
-      background: #ffffff;
-      padding: 14px;
-      border: 1px solid #d1d9e0;
-      border-radius: 6px;
-      margin-bottom: 14px;
-    }
-    .pager-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin: 10px 0;
-      padding: 8px 10px;
-      background: #f4f6f9;
-      border: 1px solid #d5dde6;
-      border-radius: 4px;
-      font-size: 13px;
-    }
-    .pager-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-    .pager-controls button {
-      padding: 5px 10px;
-      font-size: 12px;
-    }
-    .pager-controls input[type="number"] {
-      width: 65px;
-      padding: 4px 6px;
-      font-size: 12px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 8px;
-      font-size: 13px;
-    }
-    th, td {
-      border: 1px solid #d1d9e0;
-      padding: 7px 8px;
-      text-align: right;
-    }
-    th {
-      background: #e9eff5;
-    }
-    .summary-bar {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      padding: 8px 12px;
-      border-radius: 4px;
-      margin: 8px 0;
-    }
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.55);
-      z-index: 9999;
-      padding: 20px;
-    }
-    .modal-card {
-      max-width: 880px;
-      margin: 18px auto;
-      background: #ffffff;
-      border-radius: 8px;
-      padding: 16px;
-      border: 1px solid #cbd5e1;
-      max-height: 85vh;
-      display: flex;
-      flex-direction: column;
-    }
-    @media print {
-      .no-print, .pager-bar, .topbar, .auth-bar, .nav-tabs, .modal-backdrop { display: none !important; }
-      body { background: #ffffff; padding: 0; }
-      .panel { border: none; padding: 0; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>نظام إدارة مستودعات شركة مياه طرطوس</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#1d5fa7">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+:root{--pri:#1d5fa7;--dark:#0f3d73;--bg:#eef2f6;--line:#dbe3ec;--txt:#1f2937;--mut:#64748b}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
+button{cursor:pointer;font:inherit;padding:8px 16px;border:1px solid var(--pri);background:var(--pri);color:#fff;border-radius:8px;transition:.15s}
+button:hover:not(:disabled){background:var(--dark)}button:disabled{opacity:.45;cursor:not-allowed}
+button.sub{background:#fff;color:var(--pri)}button.sub:hover:not(:disabled){background:#eaf2fb}
+button.danger{background:#b00020;border-color:#b00020}
+input,select{font:inherit;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;min-width:0}
+input:focus,select:focus{outline:2px solid #9cc2ec;border-color:var(--pri)}
+#loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,var(--dark),var(--pri))}
+.login-card{background:#fff;border-radius:16px;padding:32px 28px;width:100%;max-width:380px;box-shadow:0 20px 50px rgba(0,0,0,.25);text-align:center}
+.login-card img{width:72px;height:72px;border-radius:16px}
+.login-card h1{font-size:18px;margin:12px 0 4px;color:var(--dark)}.login-card p{margin:0 0 20px;color:var(--mut);font-size:13px}
+.login-card input{width:100%;margin-bottom:12px}.login-card button{width:100%;padding:11px}
+.err{color:#b00020;min-height:20px;margin-top:10px;font-size:13px}
+.app{display:flex;min-height:100vh}
+aside{width:232px;flex-shrink:0;background:linear-gradient(180deg,var(--dark),var(--pri));color:#fff;padding:18px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+aside .brand{font-weight:700;font-size:15px;line-height:1.5;padding:4px 8px 14px;border-bottom:1px solid rgba(255,255,255,.2);margin-bottom:8px}
+aside nav{display:flex;flex-direction:column;gap:4px;flex:1}
+aside nav button{background:transparent;border:0;color:#dbe7f5;text-align:right;padding:10px 12px;border-radius:8px}
+aside nav button:hover{background:rgba(255,255,255,.12)}aside nav button.active{background:rgba(255,255,255,.2);color:#fff;font-weight:700}
+.me{font-size:12px;color:#c7d9ee;padding:8px;border-top:1px solid rgba(255,255,255,.2)}.me b{display:block;color:#fff;font-size:13px}
+.me button{margin-top:8px;width:100%;background:rgba(255,255,255,.15);border-color:transparent}
+main{flex:1;padding:20px;min-width:0}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.head h2{margin:0;font-size:18px;color:var(--dark)}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(15,61,115,.12);padding:18px;margin-bottom:16px}
+.card h3{margin:0 0 12px;font-size:15px;color:var(--dark)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+.tw{overflow-x:auto;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:#f1f5f9;color:var(--dark);position:sticky;top:0}tbody tr:nth-child(even){background:#fafcfe}
+td.empty{text-align:center;color:var(--mut);padding:24px}
+.tag{padding:2px 10px;border-radius:99px;font-size:12px;background:#e2e8f0}.tag.in{background:#dcfce7;color:#166534}.tag.out{background:#fee2e2;color:#991b1b}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;color:var(--mut);font-size:12px}
+.pager button{padding:5px 12px}
+.sum{background:#f1f5f9;border-radius:8px;padding:10px 14px;margin:10px 0}
+.hint{font-size:12px;color:var(--mut);margin-top:6px}
+.checks label{display:inline-flex;gap:6px;margin:4px 0 4px 14px;align-items:center}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:11px 20px;border-radius:10px;color:#fff;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw}
+#toast.show{opacity:1}#toast.ok{background:#166534}#toast.err{background:#b00020}
+@media(max-width:800px){.app{flex-direction:column}aside{width:auto;height:auto;position:static}aside nav{flex-direction:row;flex-wrap:wrap}main{padding:12px}}
+@media print{aside,.noprint,.pager,.head select{display:none!important}body{background:#fff}.card{box-shadow:none;padding:0}}
+</style>
 </head>
 <body>
 
-  <div class="topbar">
-    <div>
-      <strong>نظام إدارة مستودعات شركة مياه طرطوس</strong>
-      <span id="userBadge" style="margin-right: 10px; color: #4b5563;"></span>
+<section id="loginView" hidden>
+  <form class="login-card" id="loginForm" autocomplete="on">
+    <img src="./icon-192.png" alt="">
+    <h1>نظام إدارة المستودعات</h1>
+    <p>شركة مياه طرطوس — تسجيل الدخول</p>
+    <input id="lgUser" name="username" placeholder="اسم المستخدم" autocomplete="username" maxlength="60" required>
+    <input id="lgPass" name="password" type="password" placeholder="كلمة السر" autocomplete="current-password" maxlength="100" required>
+    <button type="submit" id="lgBtn">دخول</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+</section>
+
+<div class="app" id="appView" hidden>
+  <aside>
+    <div class="brand">مستودعات<br>مياه طرطوس</div>
+    <nav>
+      <button class="active" data-nav="secOps">العمليات</button>
+      <button data-nav="secItems">المواد والأرصدة</button>
+      <button data-nav="secReports">التقارير</button>
+      <button data-nav="secWh" data-admin>المستودعات</button>
+      <button data-nav="secRoll" data-admin>تدوير الرصيد</button>
+      <button data-nav="secUsers" data-admin>المستخدمون</button>
+    </nav>
+    <div class="me"><b id="uName"></b><span id="uRole"></span><button id="btnLogout">تسجيل الخروج</button></div>
+  </aside>
+
+  <main>
+    <div class="head">
+      <h2 id="secTitle">العمليات</h2>
+      <div class="row"><button class="sub" id="btnSheet">فتح في Google Sheets</button><div class="f">المستودع النشط<select id="whSel"></select></div></div>
     </div>
-    <div>
-      <label for="activeWarehouseSelect">المستودع النشط:</label>
-      <select id="activeWarehouseSelect" onchange="switchActiveWarehouse(this.value)"></select>
-    </div>
-  </div>
 
-  <div id="authBar" class="auth-bar">
-    <strong>تسجيل الدخول:</strong>
-    <input type="text" id="usernameInput" placeholder="اسم المستخدم" style="width:170px;">
-    <input type="password" id="passwordInput" placeholder="كلمة السر" style="width:170px;">
-    <button type="button" onclick="saveCredentialsAndConnect()">دخول وحفظ على الجهاز</button>
-    <button type="button" class="sub" onclick="clearSavedCredentials()">خروج / مسح</button>
-    <span id="authStatusMsg" style="font-size:12px; color:#374151;"></span>
-  </div>
-
-  <div id="mainAppContent">
-    <div class="nav-tabs">
-      <button type="button" class="sub" onclick="showSection('secOps')">العمليات (إدخال / إخراج)</button>
-      <button type="button" class="sub" onclick="showSection('secItems')">المواد والأرصدة</button>
-      <button type="button" class="sub" onclick="showSection('secReports')">التقارير</button>
-      <button type="button" class="sub" id="navWarehousesBtn" style="display:none;" onclick="showSection('secWarehouses')">المستودعات</button>
-      <button type="button" class="sub" id="navRolloverBtn" style="display:none;" onclick="showSection('secRollover')">تدوير الرصيد</button>
-      <button type="button" class="sub" id="navUsersBtn" style="display:none;" onclick="showSection('secUsers')">المستخدمون</button>
-    </div>
-
-    <div id="secOps" class="panel">
-      <h3>تسجيل حركة إدخال / إخراج</h3>
-      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-        <label for="opItemId">رقم المادة:</label>
-        <input type="text" id="opItemId" style="width:95px;" placeholder="الرقم + Enter"
-               onkeydown="handleLookupKeyDown(event, 'opItemId', 'opItemName', findItemByIdStrict, evaluateOpForm)"
-               onblur="handleLookupBlur('opItemId', 'opItemName', findItemByIdStrict, evaluateOpForm)"
-               oninput="onLookupIdInput('opItemId', 'opItemName', findItemByIdStrict, evaluateOpForm)">
-
-        <label for="opItemName">اسم المادة:</label>
-        <input type="text" id="opItemName" readonly="readonly" disabled="disabled"
-               style="width:210px;" placeholder="يظهر تلقائياً أو عبر ...">
-
-        <button type="button" class="sub" title="اختيار من جدول المواد" onclick="openItemPickerModal()">...</button>
-
-        <select id="opMoveType" onchange="evaluateOpForm()">
-          <option value="">نوع الحركة</option>
-          <option value="إدخال">إدخال</option>
-          <option value="إخراج">إخراج</option>
-        </select>
-
-        <input type="number" id="opQty" placeholder="الكمية" min="0.01" step="any"
-               oninput="evaluateOpForm()" onchange="evaluateOpForm()">
-        <input type="date" id="opDate" oninput="evaluateOpForm()" onchange="evaluateOpForm()">
-        <input type="text" id="opDoc" placeholder="رقم/نوع المستند">
-        <input type="text" id="opNotes" placeholder="ملاحظات">
-
-        <button type="button" id="btnSaveOp" disabled="disabled" onclick="submitOperation()">حفظ العملية</button>
+    <section class="card sec" id="secOps">
+      <div data-write>
+        <h3>تسجيل حركة إدخال / إخراج</h3>
+        <div class="row">
+          <div class="f">المادة (رقم أو اسم)<input id="opItem" list="itemsList" placeholder="ابحث…" style="width:240px" autocomplete="off"></div>
+          <datalist id="itemsList"></datalist>
+          <div class="f">النوع<select id="opType"><option value="">اختر</option><option>إدخال</option><option>إخراج</option></select></div>
+          <div class="f">الكمية<input id="opQty" type="number" min="0.01" step="any" style="width:110px"></div>
+          <div class="f">التاريخ<input id="opDate" type="date"></div>
+          <div class="f">المستند<input id="opDoc" maxlength="100" style="width:140px"></div>
+          <div class="f">ملاحظات<input id="opNotes" maxlength="300" style="width:180px"></div>
+          <button id="btnOp" disabled>حفظ العملية</button>
+        </div>
+        <div class="hint" id="opBal"></div>
       </div>
-      <div id="opMsg" style="margin-top:8px;"></div>
+      <h3 style="margin-top:18px">سجل العمليات</h3>
+      <div class="tw"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>النوع</th><th>رقم المادة</th><th>المادة</th><th>الكمية</th><th>المستند</th><th>ملاحظات</th><th>الحالة</th></tr></thead><tbody id="opsBody"></tbody></table></div>
+      <div class="pager" id="opsPager"></div>
+    </section>
 
-      <div id="opsPager" class="pager-bar">
-        <span id="opsPageInfo">الصفحة <strong>0</strong> من <strong>0</strong> (50 سجل / صفحة)</span>
-        <div class="pager-controls">
-          <button type="button" class="sub" id="opsBtnFirst" onclick="goPagerPage('ops', 1)">الأولى</button>
-          <button type="button" class="sub" id="opsBtnPrev" onclick="goPagerPage('ops', pagers.ops.currentPage - 1)">السابقة</button>
-          <span id="opsPageNumbers"></span>
-          <button type="button" class="sub" id="opsBtnNext" onclick="goPagerPage('ops', pagers.ops.currentPage + 1)">التالية</button>
-          <button type="button" class="sub" id="opsBtnLast" onclick="goPagerPage('ops', pagers.ops.totalPages)">الأخيرة</button>
-          <label for="opsPageInput">صفحة:</label>
-          <input type="number" id="opsPageInput" min="1" onkeydown="onPagerInputKeyDown(event, 'ops')">
-          <button type="button" class="sub" id="opsBtnGo" onclick="jumpPagerInputPage('ops')">انتقال</button>
+    <section class="card sec" id="secItems" hidden>
+      <div data-write>
+        <h3>إضافة مادة (الرقم تلقائي)</h3>
+        <div class="row">
+          <div class="f">اسم المادة<input id="niName" maxlength="120"></div>
+          <div class="f">الوحدة<input id="niUnit" maxlength="30" style="width:110px"></div>
+          <div class="f">الصنف<input id="niCat" maxlength="60" style="width:140px"></div>
+          <div class="f">رصيد أول المدة<input id="niOpen" type="number" min="0" step="any" style="width:130px"></div>
+          <button id="btnItem">إضافة</button>
         </div>
       </div>
+      <h3 style="margin-top:18px">المواد والأرصدة <button class="sub" id="btnExpItems" style="margin-right:10px;padding:4px 12px">تصدير Excel</button></h3>
+      <div class="tw"><table><thead><tr><th>رقم</th><th>المادة</th><th>الوحدة</th><th>الصنف</th><th>أول المدة</th><th>الرصيد الحالي</th></tr></thead><tbody id="itemsBody"></tbody></table></div>
+      <div class="pager" id="itemsPager"></div>
+    </section>
 
-      <table>
-        <thead>
-          <tr>
-            <th>رقم العملية</th><th>التاريخ</th><th>النوع</th><th>رقم المادة</th>
-            <th>اسم المادة</th><th>الكمية</th><th>المستند</th><th>ملاحظات</th><th>الحالة (تلقائي)</th>
-          </tr>
-        </thead>
-        <tbody id="opsBody"></tbody>
-      </table>
-    </div>
-
-    <div id="secItems" class="panel" style="display:none;">
-      <h3>إضافة مادة جديدة (الرقم التسلسلي تلقائي)</h3>
-      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-        <input type="text" id="newItemName" placeholder="اسم المادة">
-        <input type="text" id="newItemUnit" placeholder="الوحدة">
-        <input type="text" id="newItemCategory" placeholder="الصنف">
-        <input type="number" id="newItemOpening" placeholder="رصيد أول المدة" min="0" step="any">
-        <button type="button" id="btnAddItem" onclick="submitNewItem()">إضافة مادة</button>
+    <section class="card sec" id="secReports" hidden>
+      <h3>تقرير الحركات</h3>
+      <div class="row noprint">
+        <select id="rpType"><option value="">كل الحركات</option><option>إدخال</option><option>إخراج</option></select>
+        <select id="rpStat"><option value="">كل الحالات</option><option>فعال</option><option>مُدوّر</option></select>
+        <button class="sub" id="btnPrint">طباعة</button><button class="sub" id="btnExpOps">تصدير Excel</button>
       </div>
-      <div id="itemMsg" style="margin-top:8px;"></div>
+      <div class="sum" id="rpSum"></div>
+      <div class="tw"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>النوع</th><th>رقم المادة</th><th>المادة</th><th>الكمية</th><th>المستند</th><th>ملاحظات</th><th>الحالة</th></tr></thead><tbody id="repBody"></tbody></table></div>
+      <div class="pager" id="repPager"></div>
+    </section>
 
-      <h3 style="margin-top:16px;">جدول المواد والأرصدة</h3>
-      <div id="itemsPager" class="pager-bar">
-        <span id="itemsPageInfo">الصفحة <strong>0</strong> من <strong>0</strong> (50 سجل / صفحة)</span>
-        <div class="pager-controls">
-          <button type="button" class="sub" id="itemsBtnFirst" onclick="goPagerPage('items', 1)">الأولى</button>
-          <button type="button" class="sub" id="itemsBtnPrev" onclick="goPagerPage('items', pagers.items.currentPage - 1)">السابقة</button>
-          <span id="itemsPageNumbers"></span>
-          <button type="button" class="sub" id="itemsBtnNext" onclick="goPagerPage('items', pagers.items.currentPage + 1)">التالية</button>
-          <button type="button" class="sub" id="itemsBtnLast" onclick="goPagerPage('items', pagers.items.totalPages)">الأخيرة</button>
-          <label for="itemsPageInput">صفحة:</label>
-          <input type="number" id="itemsPageInput" min="1" onkeydown="onPagerInputKeyDown(event, 'items')">
-          <button type="button" class="sub" id="itemsBtnGo" onclick="jumpPagerInputPage('items')">انتقال</button>
-        </div>
+    <section class="card sec" id="secWh" hidden>
+      <h3>إضافة مستودع جديد</h3>
+      <div class="row"><div class="f">اسم المستودع<input id="nwName" maxlength="80"></div><button id="btnWh">إنشاء وربط</button></div>
+      <div class="tw"><table><thead><tr><th>ID</th><th>المستودع</th><th>الحالة</th><th>تاريخ الإنشاء</th></tr></thead><tbody id="whBody"></tbody></table></div>
+    </section>
+
+    <section class="card sec" id="secRoll" hidden>
+      <h3>تدوير الرصيد الدوري</h3>
+      <p>يرحّل الرصيد الحالي ليصبح «رصيد أول المدة» ويوسم الحركات الفعالة «مُدوّر» دون حذف أي سجل. يُنفَّذ على المستودع النشط.</p>
+      <button class="danger" id="btnRoll">تنفيذ التدوير</button>
+    </section>
+
+    <section class="card sec" id="secUsers" hidden>
+      <h3>إدارة المستخدمين</h3>
+      <div class="row">
+        <div class="f">المعرف<input id="usId" readonly style="width:70px"></div>
+        <div class="f">اسم المستخدم<input id="usName" maxlength="40" autocomplete="off"></div>
+        <div class="f">الاسم الكامل<input id="usFull" maxlength="80"></div>
+        <div class="f">بريد Google (للمشاركة)<input id="usMail" type="email" maxlength="100" autocomplete="off" style="width:200px"></div>
+        <div class="f">كلمة السر (8+ أحرف)<input id="usPass" type="password" maxlength="100" autocomplete="new-password" placeholder="اتركها فارغة لعدم التغيير"></div>
+        <div class="f">الصلاحية<select id="usRole"><option>أمين مستودع</option><option>مشاهد</option><option>مدير</option></select></div>
       </div>
-
-      <table>
-        <thead>
-          <tr>
-            <th>رقم المادة</th><th>اسم المادة</th><th>الوحدة</th>
-            <th>الصنف</th><th>رصيد أول المدة</th><th>الرصيد الحالي (محسوب تلقائياً)</th>
-          </tr>
-        </thead>
-        <tbody id="itemsBody"></tbody>
-      </table>
-    </div>
-
-    <div id="secReports" class="panel" style="display:none;">
-      <h3>تقرير حركات الإدخال والإخراج</h3>
-      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-        <select id="repMoveType" onchange="applyInOutReport()">
-          <option value="">كل الحركات</option>
-          <option value="إدخال">إدخال</option>
-          <option value="إخراج">إخراج</option>
-        </select>
-        <select id="repStatus" onchange="applyInOutReport()">
-          <option value="">كل الحالات</option>
-          <option value="فعال">فعال</option>
-          <option value="مُدوّر">مُدوّر</option>
-        </select>
-        <button type="button" class="sub" onclick="resetInOutReport()">إعادة ضبط</button>
-        <button type="button" class="sub" onclick="window.print()">طباعة التقرير</button>
-      </div>
-
-      <div id="repSummary" class="summary-bar">
-        عدد الحركات: <strong>0</strong> | إجمالي الإدخال: <strong>0</strong> | إجمالي الإخراج: <strong>0</strong>
-      </div>
-
-      <div id="repInOutPager" class="pager-bar">
-        <span id="repInOutPageInfo">الصفحة <strong>0</strong> من <strong>0</strong> (50 سجل / صفحة)</span>
-        <div class="pager-controls">
-          <button type="button" class="sub" id="repInOutBtnFirst" onclick="goPagerPage('repInOut', 1)">الأولى</button>
-          <button type="button" class="sub" id="repInOutBtnPrev" onclick="goPagerPage('repInOut', pagers.repInOut.currentPage - 1)">السابقة</button>
-          <span id="repInOutPageNumbers"></span>
-          <button type="button" class="sub" id="repInOutBtnNext" onclick="goPagerPage('repInOut', pagers.repInOut.currentPage + 1)">التالية</button>
-          <button type="button" class="sub" id="repInOutBtnLast" onclick="goPagerPage('repInOut', pagers.repInOut.totalPages)">الأخيرة</button>
-          <label for="repInOutPageInput">صفحة:</label>
-          <input type="number" id="repInOutPageInput" min="1" onkeydown="onPagerInputKeyDown(event, 'repInOut')">
-          <button type="button" class="sub" id="repInOutBtnGo" onclick="jumpPagerInputPage('repInOut')">انتقال</button>
-        </div>
-      </div>
-
-      <table>
-        <thead>
-          <tr>
-            <th>رقم العملية</th><th>التاريخ</th><th>النوع</th><th>رقم المادة</th>
-            <th>اسم المادة</th><th>الكمية</th><th>المستند</th><th>ملاحظات</th><th>الحالة (تلقائي)</th>
-          </tr>
-        </thead>
-        <tbody id="repInOutBody"></tbody>
-      </table>
-    </div>
-
-    <div id="secWarehouses" class="panel" style="display:none;">
-      <h3>إضافة مستودع وإنشاء ملفه وربطه تلقائياً</h3>
-      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-        <input type="text" id="newWhName" placeholder="اسم المستودع الجديد">
-        <button type="button" id="btnCreateWh" onclick="submitCreateWarehouse()">إنشاء وربط تلقائي</button>
-      </div>
-      <div id="whMsg" style="margin-top:8px;"></div>
-
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th><th>اسم المستودع</th><th>SheetID</th><th>الحالة</th><th>تاريخ الإنشاء</th>
-          </tr>
-        </thead>
-        <tbody id="warehousesBody"></tbody>
-      </table>
-    </div>
-
-    <div id="secRollover" class="panel" style="display:none;">
-      <h3>تدوير الرصيد الدوري للمستودع</h3>
-      <p>يرحّل الرصيد الحالي لكل مادة ليصبح «رصيد أول المدة» ويوسم الحركات الفعالة السابقة كـ «مُدوّر» دون حذف أي سجل.</p>
-      <button type="button" class="danger" id="btnRunRollover" onclick="confirmAndRunRollover()">تنفيذ تدوير الرصيد</button>
-      <div id="rolloverMsg" style="margin-top:8px;"></div>
-    </div>
-
-    <div id="secUsers" class="panel" style="display:none;">
-      <h3>إدارة المستخدمين (للمدير فقط)</h3>
-      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-        <label for="usrId">المعرف (تلقائي):</label>
-        <input type="text" id="usrId" readonly="readonly" disabled="disabled" style="width:70px;" placeholder="تلقائي">
-
-        <input type="text" id="usrUsername" placeholder="اسم المستخدم">
-        <input type="text" id="usrFullName" placeholder="الاسم الكامل">
-        <input type="password" id="usrPassword" placeholder="كلمة السر">
-
-        <select id="usrAccountType" onchange="onUserAccountTypeChange()">
-          <option value="مستخدم عادي">مستخدم عادي</option>
-          <option value="مدير">مدير</option>
-        </select>
-      </div>
-
-      <div id="usrWarehousesBox" style="margin-top:10px;">
-        <strong>المستودعات المسموحة للمستخدم العادي:</strong>
-        <div id="usrWarehousesChecks" style="margin-top:6px;"></div>
-      </div>
-
-      <div style="margin-top:10px;">
-        <button type="button" id="btnSaveUser" onclick="submitUserAccount()">حفظ المستخدم</button>
-        <button type="button" class="sub" onclick="resetUserForm()">جديد</button>
-      </div>
-      <div id="usrMsg" style="margin-top:8px;"></div>
-
-      <table>
-        <thead>
-          <tr>
-            <th>المعرف</th><th>اسم المستخدم</th><th>الاسم الكامل</th><th>نوع الحساب</th><th>المستودعات المسموحة</th><th>تعديل</th>
-          </tr>
-        </thead>
-        <tbody id="usersBody"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <div id="itemPickerModal" class="modal-backdrop">
-    <div class="modal-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h3 style="margin:0;">اختر مادة من جدول المواد</h3>
-        <button type="button" class="sub" onclick="closeItemPickerModal()">إغلاق ✕</button>
-      </div>
-
-      <div style="margin-bottom:10px;">
-        <input type="text" id="pickerSearchInput" style="width:100%; max-width:380px;"
-               placeholder="ابحث برقم المادة أو الاسم أو الصنف..."
-               oninput="filterPickerItems()">
-      </div>
-
-      <div id="pickerPager" class="pager-bar" style="margin:6px 0;">
-        <span id="pickerPageInfo">الصفحة <strong>0</strong> من <strong>0</strong> (50 سجل / صفحة)</span>
-        <div class="pager-controls">
-          <button type="button" class="sub" id="pickerBtnFirst" onclick="goPickerPage(1)">الأولى</button>
-          <button type="button" class="sub" id="pickerBtnPrev" onclick="goPickerPage(pickerState.currentPage - 1)">السابقة</button>
-          <span id="pickerPageNumbers"></span>
-          <button type="button" class="sub" id="pickerBtnNext" onclick="goPickerPage(pickerState.currentPage + 1)">التالية</button>
-          <button type="button" class="sub" id="pickerBtnLast" onclick="goPickerPage(pickerState.totalPages)">الأخيرة</button>
-          <label for="pickerPageInput">صفحة:</label>
-          <input type="number" id="pickerPageInput" min="1" onkeydown="onPickerInputKeyDown(event)">
-          <button type="button" class="sub" id="pickerBtnGo" onclick="jumpPickerInputPage()">انتقال</button>
-        </div>
-      </div>
-
-      <div style="overflow:auto; flex:1;">
-        <table>
-          <thead>
-            <tr>
-              <th>الرقم</th><th>اسم المادة</th><th>الوحدة</th><th>الصنف</th><th>الرصيد الحالي</th><th>اختيار</th>
-            </tr>
-          </thead>
-          <tbody id="pickerItemsBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    var API_BASE_URL = "PUT_YOUR_WEB_APP_URL_HERE";
-    var STORAGE_USER_KEY = "tartous_wms_user_v1";
-    var STORAGE_PASS_KEY = "tartous_wms_pass_v1";
-
-    var PAGE_SIZE = 50;
-    var currentUser = null;
-    var activeWarehouseId = "";
-    var cachedItems = [];
-    var cachedOperations = [];
-    var cachedUsers = [];
-
-    var pagers = {
-      ops:      { rows: [], currentPage: 1, totalPages: 0 },
-      items:    { rows: [], currentPage: 1, totalPages: 0 },
-      repInOut: { rows: [], currentPage: 1, totalPages: 0 }
-    };
-
-    var pickerState = {
-      filtered: [],
-      currentPage: 1,
-      totalPages: 0
-    };
-
-    function trimStr(v) {
-      return String(v === null || v === undefined ? "" : v).replace(/^\s+|\s+$/g, "");
-    }
-
-    function getSavedUsername() {
-      try { return trimStr(localStorage.getItem(STORAGE_USER_KEY) || ""); } catch (e) { return ""; }
-    }
-
-    function getSavedPassword() {
-      try { return trimStr(localStorage.getItem(STORAGE_PASS_KEY) || ""); } catch (e) { return ""; }
-    }
-
-    function saveCredentialsAndConnect() {
-      var uVal = trimStr(document.getElementById("usernameInput").value);
-      var pVal = trimStr(document.getElementById("passwordInput").value);
-      try {
-        localStorage.setItem(STORAGE_USER_KEY, uVal);
-        localStorage.setItem(STORAGE_PASS_KEY, pVal);
-      } catch (e) {}
-      initializeAppConnection();
-    }
-
-    function clearSavedCredentials() {
-      try {
-        localStorage.removeItem(STORAGE_USER_KEY);
-        localStorage.removeItem(STORAGE_PASS_KEY);
-      } catch (e) {}
-      document.getElementById("usernameInput").value = "";
-      document.getElementById("passwordInput").value = "";
-      document.getElementById("authStatusMsg").textContent = "تم مسح بيانات الدخول من هذا المتصفح.";
-      initializeAppConnection();
-    }
-
-    function apiCall(action, params, onSuccess, onError) {
-      var userVal = (params && params.username !== undefined && params.username !== null)
-        ? trimStr(params.username)
-        : getSavedUsername();
-      var passVal = (params && params.password !== undefined && params.password !== null)
-        ? trimStr(params.password)
-        : getSavedPassword();
-
-      var q = [
-        "action=" + encodeURIComponent(action),
-        "username=" + encodeURIComponent(userVal),
-        "password=" + encodeURIComponent(passVal)
-      ];
-      if (params) {
-        for (var k in params) {
-          if (params.hasOwnProperty(k) && params[k] !== undefined && params[k] !== null && k !== "username" && k !== "password") {
-            q.push(encodeURIComponent(k) + "=" + encodeURIComponent(String(params[k])));
-          }
-        }
-      }
-      var sep = (API_BASE_URL.indexOf("?") === -1) ? "?" : "&";
-      var fullUrl = API_BASE_URL + sep + q.join("&");
-
-      fetch(fullUrl, { method: "GET" })
-        .then(function(resp) { return resp.json(); })
-        .then(function(data) {
-          if (typeof onSuccess === "function") onSuccess(data);
-        })
-        .catch(function(err) {
-          if (typeof onError === "function") onError(err);
-        });
-    }
-
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", function() {
-        navigator.serviceWorker.register("./sw.js").catch(function() {});
-      });
-    }
-
-    function showSection(secId) {
-      if ((secId === "secUsers" || secId === "secWarehouses" || secId === "secRollover") && (!currentUser || !currentUser.isAdmin)) {
-        secId = "secOps";
-      }
-      var ids = ["secOps", "secItems", "secReports", "secWarehouses", "secRollover", "secUsers"];
-      for (var i = 0; i < ids.length; i++) {
-        var el = document.getElementById(ids[i]);
-        if (el) el.style.display = (ids[i] === secId) ? "block" : "none";
-      }
-      if (secId === "secUsers" && currentUser && currentUser.isAdmin) {
-        loadUsersList();
-      } else if (secId === "secWarehouses" && currentUser && currentUser.isAdmin) {
-        loadWarehousesAdminTable();
-      }
-    }
-
-    function initializeAppConnection() {
-      var statusEl = document.getElementById("authStatusMsg");
-      apiCall("init", {}, function(res) {
-        if (!res || !res.ok) {
-          statusEl.textContent = (res && res.message) ? res.message : "تعذّر التحقق.";
-          return;
-        }
-        currentUser = res.user;
-        var badge = document.getElementById("userBadge");
-        if (badge) {
-          badge.textContent = "(" + (currentUser.username || "") + " — " + currentUser.accountType + ")";
-        }
-
-        if (currentUser.authFailed) {
-          statusEl.innerHTML = '<span style="color:#b00020;">اسم المستخدم أو كلمة السر غير مطابقة؛ تم الدخول بصلاحية مستخدم عادي.</span>';
-        } else if (getSavedUsername()) {
-          statusEl.innerHTML = '<span style="color:#1e8449;">تم تسجيل الدخول.</span>';
-        } else {
-          statusEl.textContent = "وضع مستخدم عادي (أدخل اسم المستخدم وكلمة السر لحسابك إن وُجد).";
-        }
-
-        var isAdm = !!(currentUser && currentUser.isAdmin);
-        document.getElementById("navWarehousesBtn").style.display = isAdm ? "inline-block" : "none";
-        document.getElementById("navRolloverBtn").style.display = isAdm ? "inline-block" : "none";
-        document.getElementById("navUsersBtn").style.display = isAdm ? "inline-block" : "none";
-        if (!isAdm) showSection("secOps");
-
-        populateWarehouseSelect(currentUser.warehouses || []);
-      });
-    }
-
-    window.onload = function() {
-      document.getElementById("usernameInput").value = getSavedUsername();
-      document.getElementById("passwordInput").value = getSavedPassword();
-      initializeAppConnection();
-    };
-
-    function populateWarehouseSelect(whList) {
-      var sel = document.getElementById("activeWarehouseSelect");
-      if (!sel) return;
-      var html = "";
-      for (var i = 0; i < whList.length; i++) {
-        html += '<option value="' + whList[i].id + '">' + whList[i].name + "</option>";
-      }
-      sel.innerHTML = html;
-      if (whList.length > 0) {
-        sel.value = whList[0].id;
-        switchActiveWarehouse(whList[0].id);
-      } else {
-        cachedItems = [];
-        cachedOperations = [];
-        setPagerData("items", [], true);
-        setPagerData("ops", [], true);
-        applyInOutReport();
-      }
-    }
-
-    function switchActiveWarehouse(whId) {
-      activeWarehouseId = trimStr(whId);
-      if (!activeWarehouseId) return;
-      apiCall("snapshot", { whId: activeWarehouseId }, function(res) {
-        if (!res || !res.ok) return;
-        cachedItems = res.items || [];
-        cachedOperations = res.operations || [];
-        setPagerData("items", cachedItems, true);
-        setPagerData("ops", cachedOperations, true);
-        applyInOutReport();
-        resetOpForm();
-      });
-    }
-
-    function findItemByIdStrict(idText) {
-      var q = trimStr(idText);
-      if (!q || !cachedItems) return null;
-      for (var i = 0; i < cachedItems.length; i++) {
-        if (trimStr(cachedItems[i][0]) === q) return cachedItems[i];
-      }
-      return null;
-    }
-
-    function syncLookupPair(idInputId, nameInputId, finderFn, clearIdOnFail) {
-      var idEl = document.getElementById(idInputId);
-      var nameEl = document.getElementById(nameInputId);
-      if (!idEl || !nameEl) return false;
-      var rawId = trimStr(idEl.value);
-      if (!rawId) {
-        nameEl.value = "";
-        return false;
-      }
-      var matched = finderFn(rawId);
-      if (matched) {
-        idEl.value = trimStr(matched[0]);
-        nameEl.value = trimStr(matched[1]);
-        return true;
-      }
-      nameEl.value = "";
-      if (clearIdOnFail) idEl.value = "";
-      return false;
-    }
-
-    function onLookupIdInput(idInputId, nameInputId, finderFn, evalFn) {
-      syncLookupPair(idInputId, nameInputId, finderFn, false);
-      if (typeof evalFn === "function") evalFn();
-    }
-
-    function handleLookupKeyDown(e, idInputId, nameInputId, finderFn, evalFn) {
-      var ev = e || window.event;
-      var code = ev.keyCode || ev.which;
-      if (code === 13) {
-        if (ev.preventDefault) ev.preventDefault();
-        ev.returnValue = false;
-        syncLookupPair(idInputId, nameInputId, finderFn, true);
-        if (typeof evalFn === "function") evalFn();
-      }
-    }
-
-    function handleLookupBlur(idInputId, nameInputId, finderFn, evalFn) {
-      syncLookupPair(idInputId, nameInputId, finderFn, true);
-      if (typeof evalFn === "function") evalFn();
-    }
-
-    function evaluateOpForm() {
-      var btn = document.getElementById("btnSaveOp");
-      var idVal = trimStr(document.getElementById("opItemId").value);
-      var nameVal = trimStr(document.getElementById("opItemName").value);
-      var matched = findItemByIdStrict(idVal);
-      var itemOk = !!(matched && nameVal && trimStr(matched[1]) === nameVal);
-      var moveType = trimStr(document.getElementById("opMoveType").value);
-      var moveOk = (moveType === "إدخال" || moveType === "إخراج");
-      var qtyVal = Number(trimStr(document.getElementById("opQty").value));
-      var qtyOk = !isNaN(qtyVal) && qtyVal > 0;
-      var ok = (itemOk && moveOk && qtyOk);
-      if (btn) btn.disabled = !ok;
-      return ok;
-    }
-
-    function resetOpForm() {
-      document.getElementById("opItemId").value = "";
-      document.getElementById("opItemName").value = "";
-      document.getElementById("opMoveType").value = "";
-      document.getElementById("opQty").value = "";
-      document.getElementById("opDoc").value = "";
-      document.getElementById("opNotes").value = "";
-      evaluateOpForm();
-    }
-
-    function submitOperation() {
-      if (!evaluateOpForm()) return;
-      var btn = document.getElementById("btnSaveOp");
-      var msg = document.getElementById("opMsg");
-      btn.disabled = true;
-
-      apiCall("addOp", {
-        whId: activeWarehouseId,
-        itemId: trimStr(document.getElementById("opItemId").value),
-        moveType: trimStr(document.getElementById("opMoveType").value),
-        qty: Number(trimStr(document.getElementById("opQty").value)),
-        date: trimStr(document.getElementById("opDate").value),
-        doc: trimStr(document.getElementById("opDoc").value),
-        notes: trimStr(document.getElementById("opNotes").value)
-      }, function(res) {
-        if (!res || !res.ok) {
-          msg.innerHTML = '<span style="color:#b00020;">' + (res ? res.message : "خطأ") + "</span>";
-          evaluateOpForm();
-          return;
-        }
-        msg.innerHTML = '<span style="color:#1e8449;">' + res.message + "</span>";
-        switchActiveWarehouse(activeWarehouseId);
-      });
-    }
-
-    function submitNewItem() {
-      var nameEl = document.getElementById("newItemName");
-      var unitEl = document.getElementById("newItemUnit");
-      var catEl = document.getElementById("newItemCategory");
-      var openEl = document.getElementById("newItemOpening");
-      var btn = document.getElementById("btnAddItem");
-      var msg = document.getElementById("itemMsg");
-
-      var itemName = trimStr(nameEl.value);
-      var openingVal = Number(trimStr(openEl.value) || "0");
-      if (!itemName) {
-        msg.innerHTML = '<span style="color:#b00020;">يرجى إدخال اسم المادة.</span>';
-        return;
-      }
-      if (isNaN(openingVal) || openingVal < 0) {
-        msg.innerHTML = '<span style="color:#b00020;">رصيد أول المدة يجب أن يكون 0 أو أكثر.</span>';
-        return;
-      }
-
-      btn.disabled = true;
-      apiCall("addItem", {
-        whId: activeWarehouseId,
-        name: itemName,
-        unit: trimStr(unitEl.value),
-        category: trimStr(catEl.value),
-        openingBalance: openingVal
-      }, function(res) {
-        btn.disabled = false;
-        if (!res || !res.ok) {
-          msg.innerHTML = '<span style="color:#b00020;">' + (res ? res.message : "تعذّر الإضافة.") + "</span>";
-          return;
-        }
-        nameEl.value = "";
-        unitEl.value = "";
-        catEl.value = "";
-        openEl.value = "";
-        msg.innerHTML = '<span style="color:#1e8449;">' + res.message + "</span>";
-        switchActiveWarehouse(activeWarehouseId);
-      });
-    }
-
-    function openItemPickerModal() {
-      var modal = document.getElementById("itemPickerModal");
-      var searchInp = document.getElementById("pickerSearchInput");
-      if (!modal) return;
-      if (searchInp) searchInp.value = "";
-      pickerState.filtered = cachedItems ? cachedItems.slice(0) : [];
-      pickerState.currentPage = 1;
-      modal.style.display = "block";
-      renderPickerPage();
-      if (searchInp) searchInp.focus();
-    }
-
-    function closeItemPickerModal() {
-      var modal = document.getElementById("itemPickerModal");
-      if (modal) modal.style.display = "none";
-    }
-
-    function filterPickerItems() {
-      var q = trimStr(document.getElementById("pickerSearchInput").value).toLowerCase();
-      var src = cachedItems || [];
-      if (!q) {
-        pickerState.filtered = src.slice(0);
-      } else {
-        var out = [];
-        for (var i = 0; i < src.length; i++) {
-          var idStr = trimStr(src[i][0]).toLowerCase();
-          var nameStr = trimStr(src[i][1]).toLowerCase();
-          var catStr = trimStr(src[i][3]).toLowerCase();
-          if (idStr.indexOf(q) !== -1 || nameStr.indexOf(q) !== -1 || catStr.indexOf(q) !== -1) {
-            out.push(src[i]);
-          }
-        }
-        pickerState.filtered = out;
-      }
-      pickerState.currentPage = 1;
-      renderPickerPage();
-    }
-
-    function selectPickerItem(itemId, itemName) {
-      document.getElementById("opItemId").value = trimStr(itemId);
-      document.getElementById("opItemName").value = trimStr(itemName);
-      closeItemPickerModal();
-      evaluateOpForm();
-    }
-
-    function goPickerPage(num) {
-      if (pickerState.totalPages <= 0) return;
-      var p = parseInt(num, 10);
-      if (isNaN(p) || p < 1) p = 1;
-      if (p > pickerState.totalPages) p = pickerState.totalPages;
-      pickerState.currentPage = p;
-      renderPickerPage();
-    }
-
-    function jumpPickerInputPage() {
-      if (pickerState.totalPages <= 0) return;
-      var inp = document.getElementById("pickerPageInput");
-      if (!inp) return;
-      var p = parseInt(trimStr(inp.value), 10);
-      if (isNaN(p)) { inp.value = String(pickerState.currentPage); return; }
-      if (p < 1) p = 1;
-      if (p > pickerState.totalPages) p = pickerState.totalPages;
-      inp.value = String(p);
-      goPickerPage(p);
-    }
-
-    function onPickerInputKeyDown(e) {
-      var ev = e || window.event;
-      var code = ev.keyCode || ev.which;
-      if (code === 13) {
-        if (ev.preventDefault) ev.preventDefault();
-        ev.returnValue = false;
-        jumpPickerInputPage();
-      }
-    }
-
-    function renderPickerPage() {
-      var tbody = document.getElementById("pickerItemsBody");
-      if (!tbody) return;
-      var total = pickerState.filtered.length;
-      if (total === 0) {
-        pickerState.totalPages = 0;
-        pickerState.currentPage = 1;
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">لا توجد مواد مطابقة.</td></tr>';
-        updatePickerPagerUI(0);
-        return;
-      }
-      pickerState.totalPages = Math.ceil(total / PAGE_SIZE);
-      if (pickerState.currentPage > pickerState.totalPages) pickerState.currentPage = pickerState.totalPages;
-      if (pickerState.currentPage < 1) pickerState.currentPage = 1;
-
-      var start = (pickerState.currentPage - 1) * PAGE_SIZE;
-      var end = start + PAGE_SIZE;
-      if (end > total) end = total;
-
-      var frag = document.createDocumentFragment();
-      for (var i = start; i < end; i++) {
-        var row = pickerState.filtered[i];
-        var rId = trimStr(row[0]);
-        var rName = trimStr(row[1]);
-        var tr = document.createElement("tr");
-        tr.innerHTML =
-          "<td>" + rId + "</td><td>" + rName + "</td><td>" + trimStr(row[2]) +
-          "</td><td>" + trimStr(row[3]) + "</td><td><strong>" + trimStr(row[5]) +
-          '</strong></td><td><button type="button" class="sub" onclick="selectPickerItem(\'' +
-          rId.replace(/'/g, "\\'") + "', '" + rName.replace(/'/g, "\\'") + '\')">اختيار</button></td>';
-        frag.appendChild(tr);
-      }
-      tbody.innerHTML = "";
-      tbody.appendChild(frag);
-      updatePickerPagerUI(total);
-    }
-
-    function updatePickerPagerUI(total) {
-      var info = document.getElementById("pickerPageInfo");
-      var nums = document.getElementById("pickerPageNumbers");
-      var bFirst = document.getElementById("pickerBtnFirst");
-      var bPrev = document.getElementById("pickerBtnPrev");
-      var bNext = document.getElementById("pickerBtnNext");
-      var bLast = document.getElementById("pickerBtnLast");
-      var inp = document.getElementById("pickerPageInput");
-      var bGo = document.getElementById("pickerBtnGo");
-      if (!info) return;
-
-      if (total === 0 || pickerState.totalPages === 0) {
-        info.innerHTML = "الصفحة <strong>0</strong> من <strong>0</strong> (50 سجل / صفحة)";
-        if (nums) nums.innerHTML = "";
-        if (bFirst) bFirst.disabled = true;
-        if (bPrev) bPrev.disabled = true;
-        if (bNext) bNext.disabled = true;
-        if (bLast) bLast.disabled = true;
-        if (inp) { inp.value = ""; inp.disabled = true; }
-        if (bGo) bGo.disabled = true;
-        return;
-      }
-
-      var sNum = (pickerState.currentPage - 1) * PAGE_SIZE + 1;
-      var eNum = pickerState.currentPage * PAGE_SIZE;
-      if (eNum > total) eNum = total;
-
-      info.innerHTML = "أنت في الصفحة <strong>" + pickerState.currentPage + "</strong> من <strong>" +
-        pickerState.totalPages + "</strong> (عرض " + sNum + " – " + eNum + " من " + total + " مادة، 50 سجل/صفحة)";
-
-      if (bFirst) bFirst.disabled = (pickerState.currentPage <= 1);
-      if (bPrev) bPrev.disabled = (pickerState.currentPage <= 1);
-      if (bNext) bNext.disabled = (pickerState.currentPage >= pickerState.totalPages);
-      if (bLast) bLast.disabled = (pickerState.currentPage >= pickerState.totalPages);
-
-      if (inp) {
-        inp.disabled = false;
-        inp.max = String(pickerState.totalPages);
-        inp.value = String(pickerState.currentPage);
-      }
-      if (bGo) bGo.disabled = false;
-
-      if (nums) {
-        var fromP = pickerState.currentPage - 2;
-        var toP = pickerState.currentPage + 2;
-        if (fromP < 1) fromP = 1;
-        if (toP > pickerState.totalPages) toP = pickerState.totalPages;
-        var html = "";
-        for (var p = fromP; p <= toP; p++) {
-          if (p === pickerState.currentPage) {
-            html += '<button type="button" disabled="disabled">' + p + "</button> ";
-          } else {
-            html += '<button type="button" class="sub" onclick="goPickerPage(' + p + ')">' + p + "</button> ";
-          }
-        }
-        nums.innerHTML = html;
-      }
-    }
-
-    function resetInOutReport() {
-      document.getElementById("repMoveType").value = "";
-      document.getElementById("repStatus").value = "";
-      applyInOutReport();
-    }
-
-    function applyInOutReport() {
-      var mType = trimStr(document.getElementById("repMoveType").value);
-      var mStat = trimStr(document.getElementById("repStatus").value);
-      var filtered = [];
-      var sumIn = 0;
-      var sumOut = 0;
-
-      for (var i = 0; i < cachedOperations.length; i++) {
-        var r = cachedOperations[i];
-        var rType = trimStr(r[2]);
-        var rQty = Number(r[5] || 0);
-        var rStat = trimStr(r[8]);
-        if (mType && rType !== mType) continue;
-        if (mStat && rStat !== mStat) continue;
-        filtered.push(r);
-        if (rType === "إدخال") sumIn += rQty;
-        else if (rType === "إخراج") sumOut += rQty;
-      }
-
-      document.getElementById("repSummary").innerHTML =
-        "عدد الحركات: <strong>" + filtered.length + "</strong> | " +
-        "إجمالي الإدخال: <strong>" + sumIn + "</strong> | " +
-        "إجمالي الإخراج: <strong>" + sumOut + "</strong>";
-
-      setPagerData("repInOut", filtered, true);
-    }
-
-    function getPagerConfig(key) {
-      if (key === "items") {
-        return {
-          tbodyId: "itemsBody",
-          colSpan: 6,
-          emptyText: "لا توجد مواد للعرض.",
-          render: function(it) {
-            return "<td>" + it[0] + "</td><td>" + it[1] + "</td><td>" + it[2] +
-                   "</td><td>" + it[3] + "</td><td>" + it[4] + "</td><td><strong>" + it[5] + "</strong></td>";
-          }
-        };
-      }
-      return {
-        tbodyId: (key === "repInOut") ? "repInOutBody" : "opsBody",
-        colSpan: 9,
-        emptyText: "لا توجد عمليات للعرض.",
-        render: function(r) {
-          return "<td>" + r[0] + "</td><td>" + r[1] + "</td><td>" + r[2] +
-                 "</td><td>" + r[3] + "</td><td>" + r[4] + "</td><td>" + r[5] +
-                 "</td><td>" + r[6] + "</td><td>" + r[7] + "</td><td>" + r[8] + "</td>";
-        }
-      };
-    }
-
-    function setPagerData(key, rows, reset) {
-      var st = pagers[key];
-      if (!st) return;
-      st.rows = rows || [];
-      if (reset || st.currentPage < 1) st.currentPage = 1;
-      renderPagerPage(key);
-    }
-
-    function goPagerPage(key, num) {
-      var st = pagers[key];
-      if (!st) return;
-      if (st.totalPages <= 0) { st.currentPage = 1; renderPagerPage(key); return; }
-      var p = parseInt(num, 10);
-      if (isNaN(p) || p < 1) p = 1;
-      if (p > st.totalPages) p = st.totalPages;
-      st.currentPage = p;
-      renderPagerPage(key);
-    }
-
-    function jumpPagerInputPage(key) {
-      var st = pagers[key];
-      if (!st || st.totalPages <= 0) return;
-      var inp = document.getElementById(key + "PageInput");
-      if (!inp) return;
-      var p = parseInt(trimStr(inp.value), 10);
-      if (isNaN(p)) { inp.value = String(st.currentPage); return; }
-      if (p < 1) p = 1;
-      if (p > st.totalPages) p = st.totalPages;
-      inp.value = String(p);
-      goPagerPage(key, p);
-    }
-
-    function onPagerInputKeyDown(e, key) {
-      var ev = e || window.event;
-      var code = ev.keyCode || ev.which;
-      if (code === 13) {
-        if (ev.preventDefault) ev.preventDefault();
-        ev.returnValue = false;
-        jumpPagerInputPage(key);
-      }
-    }
-
-    function renderPagerPage(key) {
-      var st = pagers[key];
-      var cfg = getPagerConfig(key);
-      var tbody = document.getElementById(cfg.tbodyId);
-      if (!st || !tbody) return;
-      var total = st.rows.length;
-      if (total === 0) {
-        st.totalPages = 0;
-        st.currentPage = 1;
-        tbody.innerHTML = '<tr><td colspan="' + cfg.colSpan + '" style="text-align:center;">' + cfg.emptyText + "</td></tr>";
-        updatePagerUI(key, 0);
-        return;
-      }
-      st.totalPages = Math.ceil(total / PAGE_SIZE);
-      if (st.currentPage > st.totalPages) st.currentPage = st.totalPages;
-      if (st.currentPage < 1) st.currentPage = 1;
-
-      var start = (st.currentPage - 1) * PAGE_SIZE;
-      var end = start + PAGE_SIZE;
-      if (end > total) end = total;
-
-      var frag = document.createDocumentFragment();
-      for (var i = start; i < end; i++) {
-        var tr = document.createElement("tr");
-        tr.innerHTML = cfg.render(st.rows[i]);
-        frag.appendChild(tr);
-      }
-      tbody.innerHTML = "";
-      tbody.appendChild(frag);
-      updatePagerUI(key, total);
-    }
-
-    function updatePagerUI(key, total) {
-      var st = pagers[key];
-      var info = document.getElementById(key + "PageInfo");
-      var nums = document.getElementById(key + "PageNumbers");
-      var bFirst = document.getElementById(key + "BtnFirst");
-      var bPrev = document.getElementById(key + "BtnPrev");
-      var bNext = document.getElementById(key + "BtnNext");
-      var bLast = document.getElementById(key + "BtnLast");
-      var inp = document.getElementById(key + "PageInput");
-      var bGo = document.getElementById(key + "BtnGo");
-      if (!info) return;
-
-      if (total === 0 || st.totalPages === 0) {
-        info.innerHTML = "الصفحة <strong>0</strong> من <strong>0</strong> (50 سجل / صفحة)";
-        if (nums) nums.innerHTML = "";
-        if (bFirst) bFirst.disabled = true;
-        if (bPrev) bPrev.disabled = true;
-        if (bNext) bNext.disabled = true;
-        if (bLast) bLast.disabled = true;
-        if (inp) { inp.value = ""; inp.disabled = true; }
-        if (bGo) bGo.disabled = true;
-        return;
-      }
-
-      var sNum = (st.currentPage - 1) * PAGE_SIZE + 1;
-      var eNum = st.currentPage * PAGE_SIZE;
-      if (eNum > total) eNum = total;
-
-      info.innerHTML = "أنت في الصفحة <strong>" + st.currentPage + "</strong> من <strong>" +
-        st.totalPages + "</strong> (عرض " + sNum + " – " + eNum + " من " + total + " سجل، 50 سجل/صفحة)";
-
-      if (bFirst) bFirst.disabled = (st.currentPage <= 1);
-      if (bPrev) bPrev.disabled = (st.currentPage <= 1);
-      if (bNext) bNext.disabled = (st.currentPage >= st.totalPages);
-      if (bLast) bLast.disabled = (st.currentPage >= st.totalPages);
-
-      if (inp) {
-        inp.disabled = false;
-        inp.max = String(st.totalPages);
-        inp.value = String(st.currentPage);
-      }
-      if (bGo) bGo.disabled = false;
-
-      if (nums) {
-        var fromP = st.currentPage - 2;
-        var toP = st.currentPage + 2;
-        if (fromP < 1) fromP = 1;
-        if (toP > st.totalPages) toP = st.totalPages;
-        var html = "";
-        for (var p = fromP; p <= toP; p++) {
-          if (p === st.currentPage) {
-            html += '<button type="button" disabled="disabled">' + p + "</button> ";
-          } else {
-            html += '<button type="button" class="sub" onclick="goPagerPage(\'' + key + "', " + p + ')">' + p + "</button> ";
-          }
-        }
-        nums.innerHTML = html;
-      }
-    }
-
-    function confirmAndRunRollover() {
-      if (!activeWarehouseId) return;
-      var activeCount = 0;
-      for (var i = 0; i < cachedOperations.length; i++) {
-        if (trimStr(cachedOperations[i][8]) === "فعال") activeCount++;
-      }
-      var msg =
-        "تنبيه قبل تدوير الرصيد للمستودع (" + activeWarehouseId + "):\n\n" +
-        "- سيتم ترحيل الرصيد الحالي لكل مادة (" + cachedItems.length + " مادة) ليصبح «رصيد أول المدة».\n" +
-        "- سيتم تحويل حالة الحركات الفعالة (" + activeCount + " حركة) إلى «مُدوّر» دون حذف أي سجل.\n" +
-        "- لن يتكرر جمع الرصيد مع معادلة SUMIFS.\n\n" +
-        "هل تريد المتابعة وتنفيذ التدوير الآن؟";
-
-      if (!window.confirm(msg)) {
-        document.getElementById("rolloverMsg").innerHTML = "تم إلغاء التدوير.";
-        return;
-      }
-
-      document.getElementById("btnRunRollover").disabled = true;
-      apiCall("rollover", { whId: activeWarehouseId }, function(res) {
-        document.getElementById("btnRunRollover").disabled = false;
-        document.getElementById("rolloverMsg").innerHTML = res && res.message ? res.message : "تم.";
-        switchActiveWarehouse(activeWarehouseId);
-      });
-    }
-
-    function loadWarehousesAdminTable() {
-      apiCall("listWarehouses", {}, function(res) {
-        if (!res || !res.ok) return;
-        var tbody = document.getElementById("warehousesBody");
-        if (!tbody) return;
-        var list = res.warehouses || [];
-        var html = "";
-        for (var i = 0; i < list.length; i++) {
-          html += "<tr><td>" + list[i].id + "</td><td>" + list[i].name +
-                  "</td><td>" + list[i].sheetId + "</td><td>" + list[i].status +
-                  "</td><td>" + (list[i].createdAt || "") + "</td></tr>";
-        }
-        tbody.innerHTML = html || '<tr><td colspan="5" style="text-align:center;">لا توجد مستودعات بعد.</td></tr>';
-      });
-    }
-
-    function submitCreateWarehouse() {
-      var inp = document.getElementById("newWhName");
-      var btn = document.getElementById("btnCreateWh");
-      var msg = document.getElementById("whMsg");
-      var nameVal = trimStr(inp ? inp.value : "");
-      if (!nameVal) {
-        msg.innerHTML = '<span style="color:#b00020;">يرجى إدخال اسم المستودع.</span>';
-        return;
-      }
-      btn.disabled = true;
-      msg.innerHTML = "جاري إنشاء ملف المستودع وتهيئته وربطه تلقائياً...";
-
-      apiCall("createWarehouse", { name: nameVal }, function(res) {
-        btn.disabled = false;
-        if (!res || !res.ok) {
-          msg.innerHTML = '<span style="color:#b00020;">' + (res ? res.message : "تعذّر الإنشاء.") + "</span>";
-          return;
-        }
-        inp.value = "";
-        msg.innerHTML = '<span style="color:#1e8449;">' + res.message + "</span>";
-        loadWarehousesAdminTable();
-
-        apiCall("init", {}, function(initRes) {
-          if (initRes && initRes.ok && initRes.user) {
-            currentUser = initRes.user;
-            populateWarehouseSelect(currentUser.warehouses || []);
-          }
-        });
-      });
-    }
-
-    function loadUsersList() {
-      apiCall("listUsers", {}, function(res) {
-        if (!res || !res.ok) return;
-        cachedUsers = res.users || [];
-        renderUsersTable();
-        renderUserWarehouseChecks([]);
-        onUserAccountTypeChange();
-      });
-    }
-
-    function renderUserWarehouseChecks(selectedArr) {
-      var box = document.getElementById("usrWarehousesChecks");
-      if (!box || !currentUser) return;
-      var list = currentUser.warehouses || [];
-      var map = {};
-      for (var k = 0; k < selectedArr.length; k++) map[trimStr(selectedArr[k])] = true;
-      var html = "";
-      for (var i = 0; i < list.length; i++) {
-        var chk = map[trimStr(list[i].id)] ? ' checked="checked"' : "";
-        html += '<label style="margin-left:12px;"><input type="checkbox" class="u-wh" value="' +
-                list[i].id + '"' + chk + "> " + list[i].name + "</label>";
-      }
-      box.innerHTML = html;
-    }
-
-    function onUserAccountTypeChange() {
-      var t = trimStr(document.getElementById("usrAccountType").value);
-      var box = document.getElementById("usrWarehousesBox");
-      if (box) box.style.display = (t === "مدير") ? "none" : "block";
-    }
-
-    function resetUserForm() {
-      document.getElementById("usrId").value = "";
-      document.getElementById("usrUsername").value = "";
-      document.getElementById("usrFullName").value = "";
-      document.getElementById("usrPassword").value = "";
-      document.getElementById("usrAccountType").value = "مستخدم عادي";
-      renderUserWarehouseChecks([]);
-      onUserAccountTypeChange();
-    }
-
-    function submitUserAccount() {
-      var uType = trimStr(document.getElementById("usrAccountType").value);
-      var whSel = [];
-      if (uType === "مستخدم عادي") {
-        var inputs = document.getElementsByTagName("input");
-        for (var i = 0; i < inputs.length; i++) {
-          if (inputs[i].className && inputs[i].className.indexOf("u-wh") !== -1 && inputs[i].checked) {
-            whSel.push(trimStr(inputs[i].value));
-          }
-        }
-        if (whSel.length === 0) {
-          document.getElementById("usrMsg").innerHTML = "اختر مستودعاً واحداً على الأقل للمستخدم العادي.";
-          return;
-        }
-      }
-
-      apiCall("saveUser", {
-        id: trimStr(document.getElementById("usrId").value),
-        targetUsername: trimStr(document.getElementById("usrUsername").value),
-        fullName: trimStr(document.getElementById("usrFullName").value),
-        password: trimStr(document.getElementById("usrPassword").value),
-        accountType: uType,
-        warehouses: whSel.join(",")
-      }, function(res) {
-        document.getElementById("usrMsg").innerHTML = res && res.message ? res.message : "تم.";
-        if (res && res.ok) {
-          if (res.userId) document.getElementById("usrId").value = res.userId;
-          loadUsersList();
-        }
-      });
-    }
-
-    function renderUsersTable() {
-      var tbody = document.getElementById("usersBody");
-      if (!tbody) return;
-      var html = "";
-      for (var i = 0; i < cachedUsers.length; i++) {
-        var u = cachedUsers[i];
-        var whText = (u.accountType === "مدير") ? "كل المستودعات" : (u.warehouses || []).join(", ");
-        html += "<tr><td>" + u.id + "</td><td>" + (u.username || "") + "</td><td>" + (u.fullName || "") +
-                "</td><td>" + u.accountType + "</td><td>" + whText +
-                '</td><td><button type="button" class="sub" onclick="editUserRow(' + i + ')">تعديل</button></td></tr>';
-      }
-      tbody.innerHTML = html || '<tr><td colspan="6" style="text-align:center;">لا يوجد مستخدمون مسجلون.</td></tr>';
-    }
-
-    function editUserRow(idx) {
-      var u = cachedUsers[idx];
-      if (!u) return;
-      document.getElementById("usrId").value = u.id;
-      document.getElementById("usrUsername").value = u.username || "";
-      document.getElementById("usrFullName").value = u.fullName || "";
-      document.getElementById("usrPassword").value = u.password || "";
-      document.getElementById("usrAccountType").value = u.accountType;
-      renderUserWarehouseChecks(u.warehouses || []);
-      onUserAccountTypeChange();
-    }
-  </script>
+      <div id="usWhBox" style="margin-top:10px"><b>المستودعات المسموحة:</b><div class="checks" id="usChecks"></div></div>
+      <div class="row" style="margin-top:10px"><button id="btnUser">حفظ</button><button class="sub" id="btnUserNew">جديد</button></div>
+      <div class="tw"><table><thead><tr><th>المعرف</th><th>المستخدم</th><th>الاسم</th><th>البريد</th><th>الصلاحية</th><th>المستودعات</th><th></th></tr></thead><tbody id="usersBody"></tbody></table></div>
+    </section>
+  </main>
+</div>
+
+<div id="toast"></div>
+<script src="./app.js"></script>
 </body>
 </html>
