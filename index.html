@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>نظام إدارة المستودعات - شركة مياه طرطوس</title>
+<title>نظام إدارة مستودعات شركة مياه طرطوس</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#1d5fa7">
 <link rel="apple-touch-icon" href="./icon-192.png">
@@ -13,78 +13,50 @@
 :root{--pri:#1d5fa7;--dark:#0f3d73;--bg:#eef2f6;--line:#dbe3ec;--txt:#1f2937;--mut:#64748b}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
-button{cursor:pointer;font:inherit;padding:7px 14px;border:1px solid var(--pri);background:var(--pri);color:#fff;border-radius:8px;transition:.15s;font-size:13px}
+button{cursor:pointer;font:inherit;padding:8px 16px;border:1px solid var(--pri);background:var(--pri);color:#fff;border-radius:8px;transition:.15s}
 button:hover:not(:disabled){background:var(--dark)}button:disabled{opacity:.45;cursor:not-allowed}
 button.sub{background:#fff;color:var(--pri)}button.sub:hover:not(:disabled){background:#eaf2fb}
 button.danger{background:#b00020;border-color:#b00020}
-input,select{font:inherit;padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;min-width:0;font-size:13px}
+input,select{font:inherit;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;min-width:0}
 input:focus,select:focus{outline:2px solid #9cc2ec;border-color:var(--pri)}
 #loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,var(--dark),var(--pri))}
-.login-card{background:#fff;border-radius:16px;padding:32px 28px;width:100%;max-width:400px;box-shadow:0 20px 50px rgba(0,0,0,.25);text-align:center}
+.login-card{background:#fff;border-radius:16px;padding:32px 28px;width:100%;max-width:380px;box-shadow:0 20px 50px rgba(0,0,0,.25);text-align:center}
 .login-card img{width:72px;height:72px;border-radius:16px}
-.login-card h1{font-size:18px;margin:12px 0 2px;color:var(--dark)}
-.login-card h2{font-size:15px;margin:0 0 4px;color:var(--pri);font-weight:600}
-.login-card .sub-t{font-size:13px;color:var(--mut);margin:0 0 20px}
-.login-card input{width:100%;margin-bottom:10px}
-.login-card label.chk{display:flex;align-items:center;gap:8px;justify-content:center;color:var(--mut);font-size:13px;margin-bottom:10px;cursor:pointer}
-.login-card button{width:100%;padding:11px;font-size:14px;margin-top:6px}
+.login-card h1{font-size:18px;margin:12px 0 4px;color:var(--dark)}.login-card p{margin:0 0 20px;color:var(--mut);font-size:13px}
+.login-card input{width:100%;margin-bottom:12px}.login-card button{width:100%;padding:11px}
 .err{color:#b00020;min-height:20px;margin-top:10px;font-size:13px}
 .app{display:flex;min-height:100vh}
-aside{width:230px;flex-shrink:0;background:linear-gradient(180deg,var(--dark),var(--pri));color:#fff;padding:14px 10px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
-aside .brand{padding:4px 8px 12px;border-bottom:1px solid rgba(255,255,255,.2);margin-bottom:6px;text-align:center}
-aside .brand .b1{font-weight:700;font-size:13px;line-height:1.4}
-aside .brand .b2{font-size:12px;color:#c7d9ee;margin-top:2px}
-aside nav{display:flex;flex-direction:column;gap:1px;flex:1;overflow-y:auto;padding-top:4px}
-aside nav .grp{font-size:11px;color:#a4c1e0;margin:8px 8px 3px;font-weight:700;letter-spacing:.5px}
-aside nav button{background:transparent;border:0;color:#dbe7f5;text-align:right;padding:7px 12px;border-radius:6px;font-size:13px}
-aside nav button:hover{background:rgba(255,255,255,.12)}
-aside nav button.active{background:rgba(255,255,255,.22);color:#fff;font-weight:700}
-aside .me{font-size:11px;color:#c7d9ee;padding:6px 8px;border-top:1px solid rgba(255,255,255,.2);margin-top:6px}
-aside .me b{display:block;color:#fff;font-size:12px}
-aside .me button{margin-top:6px;width:100%;background:rgba(255,255,255,.15);border-color:transparent;padding:5px;font-size:12px}
-aside .foot{font-size:10px;color:#9ab6d6;text-align:center;padding:8px 4px 0;border-top:1px solid rgba(255,255,255,.15);margin-top:6px;line-height:1.4}
-main{flex:1;padding:14px;min-width:0}
-.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
-.head h2{margin:0;font-size:17px;color:var(--dark)}
-.card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(15,61,115,.12);padding:14px;margin-bottom:12px}
-.card h3{margin:0 0 8px;font-size:14px;color:var(--dark)}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
-.f{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mut)}
-.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
-.toolbar input[type=search],.toolbar input.search{flex:1;min-width:160px}
-.form-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:8px;background:#f8fafc;border-radius:8px;margin-bottom:8px;border:1px solid var(--line)}
-.tw{overflow-x:auto;margin-top:6px}
-table{width:100%;border-collapse:collapse;font-size:12.5px}
-th,td{padding:7px 9px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
-th{background:#f1f5f9;color:var(--dark);position:sticky;top:0;user-select:none}
-tbody tr:nth-child(even){background:#fafcfe}
-tbody tr.sel{background:#dbeafe!important}
-tbody tr[data-sel]{cursor:pointer}
-tbody tr:hover{background:#eff6ff}
+aside{width:232px;flex-shrink:0;background:linear-gradient(180deg,var(--dark),var(--pri));color:#fff;padding:18px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+aside .brand{font-weight:700;font-size:15px;line-height:1.5;padding:4px 8px 14px;border-bottom:1px solid rgba(255,255,255,.2);margin-bottom:8px}
+aside nav{display:flex;flex-direction:column;gap:4px;flex:1}
+aside nav button{background:transparent;border:0;color:#dbe7f5;text-align:right;padding:10px 12px;border-radius:8px}
+aside nav button:hover{background:rgba(255,255,255,.12)}aside nav button.active{background:rgba(255,255,255,.2);color:#fff;font-weight:700}
+.me{font-size:12px;color:#c7d9ee;padding:8px;border-top:1px solid rgba(255,255,255,.2)}.me b{display:block;color:#fff;font-size:13px}
+.me button{margin-top:8px;width:100%;background:rgba(255,255,255,.15);border-color:transparent}
+main{flex:1;padding:20px;min-width:0}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.head h2{margin:0;font-size:18px;color:var(--dark)}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(15,61,115,.12);padding:18px;margin-bottom:16px}
+.card h3{margin:0 0 12px;font-size:15px;color:var(--dark)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+.tw{overflow-x:auto;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:#f1f5f9;color:var(--dark);position:sticky;top:0}tbody tr:nth-child(even){background:#fafcfe}
 td.empty{text-align:center;color:var(--mut);padding:24px}
-.tag{padding:1px 8px;border-radius:99px;font-size:11px;background:#e2e8f0}
-.tag.in{background:#dcfce7;color:#166534}.tag.out{background:#fee2e2;color:#991b1b}
-.pager{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;color:var(--mut);font-size:12px}
-.pager button{padding:3px 10px}
-.sum{background:#f1f5f9;border-radius:8px;padding:6px 12px;margin:6px 0}
-.hint{font-size:11px;color:var(--mut);margin-top:3px}
-.checks label{display:inline-flex;gap:5px;margin:3px 0 3px 12px;align-items:center;font-size:12px}
-.dd{position:absolute;top:100%;right:0;left:0;background:#fff;border:1px solid #cbd5e1;border-radius:8px;max-height:220px;overflow:auto;z-index:20;box-shadow:0 6px 16px rgba(0,0,0,.15)}
-.dd div{padding:6px 9px;cursor:pointer;font-size:13px}
-.dd div:hover{background:#eaf2fb}
-#bar{position:fixed;top:0;left:0;right:0;height:3px;z-index:100;background:repeating-linear-gradient(90deg,#1d5fa7 0,#60a5fa 100px,#1d5fa7 200px);background-size:200px 3px;animation:mv .8s linear infinite}
-@keyframes mv{to{background-position:200px 0}}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:10px;color:#fff;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw;font-size:13px}
+.tag{padding:2px 10px;border-radius:99px;font-size:12px;background:#e2e8f0}.tag.in{background:#dcfce7;color:#166534}.tag.out{background:#fee2e2;color:#991b1b}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;color:var(--mut);font-size:12px}
+.pager button{padding:5px 12px}
+.sum{background:#f1f5f9;border-radius:8px;padding:10px 14px;margin:10px 0}
+.hint{font-size:12px;color:var(--mut);margin-top:6px}
+.checks label{display:inline-flex;gap:6px;margin:4px 0 4px 14px;align-items:center}
+.dd{position:absolute;top:100%;right:0;left:0;background:#fff;border:1px solid #cbd5e1;border-radius:8px;max-height:260px;overflow:auto;z-index:20;box-shadow:0 6px 16px rgba(0,0,0,.15)}.dd div{padding:8px 10px;cursor:pointer}.dd div:hover{background:#eaf2fb}
+#bar{position:fixed;top:0;left:0;right:0;height:3px;z-index:100;background:repeating-linear-gradient(90deg,#1d5fa7 0,#60a5fa 100px,#1d5fa7 200px);background-size:200px 3px;animation:mv .8s linear infinite}@keyframes mv{to{background-position:200px 0}}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:11px 20px;border-radius:10px;color:#fff;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw}
 #toast.show{opacity:1}#toast.ok{background:#166534}#toast.err{background:#b00020}
-@media(max-width:800px){.app{flex-direction:column}aside{width:auto;height:auto;position:static}aside nav{flex-direction:row;flex-wrap:wrap}main{padding:10px}}
-@media print{
-  aside,.noprint,.pager,.head{display:none!important}
-  body{background:#fff}
-  .card{box-shadow:none;padding:0;margin:0}
-  @page{margin:12mm}
-  thead{display:table-header-group}
-  tr{page-break-inside:avoid}
-}
+@media(max-width:800px){.app{flex-direction:column}aside{width:auto;height:auto;position:static}aside nav{flex-direction:row;flex-wrap:wrap}main{padding:12px}}
+@media print{aside,.noprint,.pager,.head select{display:none!important}body{background:#fff}.card{box-shadow:none;padding:0}}
 </style>
 </head>
 <body>
@@ -93,13 +65,9 @@ td.empty{text-align:center;color:var(--mut);padding:24px}
   <form class="login-card" id="loginForm" autocomplete="on">
     <img src="./icon-192.png" alt="">
     <h1>نظام إدارة المستودعات</h1>
-    <h2>شركة مياه طرطوس</h2>
-    <p class="sub-t">تسجيل الدخول</p>
+    <p>شركة مياه طرطوس — تسجيل الدخول</p>
     <input id="lgUser" name="username" placeholder="اسم المستخدم" autocomplete="username" maxlength="60" required>
-    <input id="lgPass" name="password" type="password" placeholder="كلمة المرور الحالية" autocomplete="current-password" maxlength="100" required>
-    <label class="chk"><input type="checkbox" id="lgChangePw"> تغيير كلمة المرور</label>
-    <input id="lgNewPass" type="password" placeholder="كلمة المرور الجديدة (8+)" maxlength="100" style="display:none" autocomplete="new-password">
-    <input id="lgNewPass2" type="password" placeholder="تأكيد كلمة المرور الجديدة" maxlength="100" style="display:none" autocomplete="new-password">
+    <input id="lgPass" name="password" type="password" placeholder="كلمة السر" autocomplete="current-password" maxlength="100" required>
     <button type="submit" id="lgBtn">دخول</button>
     <div class="err" id="loginErr"></div>
   </form>
@@ -107,212 +75,97 @@ td.empty{text-align:center;color:var(--mut);padding:24px}
 
 <div class="app" id="appView" hidden>
   <aside>
-    <div class="brand">
-      <div class="b1">نظام إدارة المستودعات</div>
-      <div class="b2">شركة مياه طرطوس</div>
-    </div>
+    <div class="brand">مستودعات<br>مياه طرطوس</div>
     <nav>
-      <div class="grp">العمليات</div>
-      <button data-nav="movs">جدول الحركات</button>
-      <button data-nav="roll" data-admin>تدوير الرصيد</button>
-      <div class="grp">الجداول الأساسية</div>
-      <button data-nav="cats">التصنيفات</button>
-      <button data-nav="items">المواد</button>
-      <button data-nav="docs">المستندات</button>
-      <button data-nav="whs">المستودعات</button>
-      <div class="grp">التقارير</div>
-      <button data-nav="reports">تقرير الحركات</button>
-      <div class="grp" data-admin>الإعدادات</div>
-      <button data-nav="users" data-admin>المستخدمون</button>
-      <button data-nav="log" data-admin>سجل التعديل</button>
+      <button class="active" data-nav="secOps">العمليات</button>
+      <button data-nav="secItems">المواد والأرصدة</button>
+      <button data-nav="secReports">التقارير</button>
+      <button data-nav="secWh" data-admin>المستودعات</button>
+      <button data-nav="secRoll" data-admin>تدوير الرصيد</button>
+      <button data-nav="secUsers" data-admin>المستخدمون</button>
     </nav>
     <div class="me"><b id="uName"></b><span id="uRole"></span><button id="btnLogout">تسجيل الخروج</button></div>
-    <div class="foot">تم التصميم والبرمجة من قبل<br>مديرية المعلوماتية والتقانة<br>شركة مياه طرطوس</div>
   </aside>
 
   <main>
     <div class="head">
-      <h2 id="secTitle">الحركات</h2>
-      <div class="row"><div class="f">المستودع النشط<select id="whSel"></select></div></div>
+      <h2 id="secTitle">العمليات</h2>
+      <div class="row"><button class="sub" id="btnSheet">فتح في Google Sheets</button><div class="f">المستودع النشط<select id="whSel"></select></div></div>
     </div>
 
-    <!-- ===== الحركات ===== -->
-    <section class="card sec" id="sec-movs">
+    <section class="card sec" id="secOps">
       <div data-write>
         <h3>تسجيل حركة إدخال / إخراج</h3>
-        <div class="form-row">
-          <div class="f" style="position:relative">المادة (رقم أو اسم)<input id="opItem" placeholder="ابدأ الكتابة…" style="width:240px" autocomplete="off"><div id="opDD" class="dd" hidden></div></div>
+        <div class="row">
+          <div class="f" style="position:relative">المادة (رقم أو اسم)<input id="opItem" placeholder="ابدأ الكتابة…" style="width:260px" autocomplete="off"><div id="opDD" class="dd" hidden></div></div>
           <div class="f">النوع<select id="opType"><option value="">اختر</option><option>إدخال</option><option>إخراج</option></select></div>
-          <div class="f">الكمية<input id="opQty" type="number" min="1" step="1" style="width:100px"></div>
+          <div class="f">الكمية<input id="opQty" type="number" min="0.01" step="any" style="width:110px"></div>
           <div class="f">التاريخ<input id="opDate" type="date"></div>
-          <div class="f">المستند<select id="opDoc" style="width:150px"></select></div>
-          <div class="f">ملاحظات (اختياري)<input id="opNotes" maxlength="300" style="width:170px"></div>
-          <button id="btnMoveSave" disabled>حفظ</button>
+          <div class="f">المستند<input id="opDoc" maxlength="100" style="width:140px"></div>
+          <div class="f">ملاحظات<input id="opNotes" maxlength="300" style="width:180px"></div>
+          <button id="btnOp" disabled>حفظ العملية</button>
         </div>
         <div class="hint" id="opBal"></div>
       </div>
-      <div class="toolbar noprint" style="margin-top:8px">
-        <input type="search" id="mfQ" placeholder="بحث عام…">
-        <select id="mfType"><option value="">كل الأنواع</option><option>إدخال</option><option>إخراج</option></select>
-        <select id="mfStatus"><option value="">كل الحالات</option><option>فعال</option><option>مُدوّر</option></select>
-        <select id="mfItem"><option value="">كل المواد</option></select>
-        <select id="mfDoc"><option value="">كل المستندات</option></select>
-        <select id="mfUser"><option value="">كل المستخدمين</option></select>
-        <input type="date" id="mfDateFrom" title="من تاريخ">
-        <input type="date" id="mfDateTo" title="إلى تاريخ">
-      </div>
-      <div class="tw"><table><thead><tr id="movsHead"></tr></thead><tbody id="movsBody"></tbody></table></div>
-      <div class="hint" id="movsNote"></div>
-      <div class="pager" id="movsPager"></div>
+      <h3 style="margin-top:18px">سجل العمليات</h3>
+      <div class="tw"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>النوع</th><th>رقم المادة</th><th>المادة</th><th>الكمية</th><th>المستند</th><th>ملاحظات</th><th>الحالة</th><th>المنفّذ</th></tr></thead><tbody id="opsBody"></tbody></table></div>
+      <div class="hint" id="opsNote"></div><div class="pager" id="opsPager"></div>
     </section>
 
-    <!-- ===== التدوير ===== -->
-    <section class="card sec" id="sec-roll" hidden>
-      <h3>تدوير الرصيد</h3>
-      <p>يرحّل الرصيد الحالي ليصبح «رصيد أول المدة»، ويوسم الحركات الفعالة «مُدوّر» دون حذف أي سجل. مقاوم للانقطاع (idempotent).</p>
-      <p>المستودع المحدد: <b id="rollWhName"></b></p>
-      <button class="danger" id="btnRoll">تنفيذ التدوير</button>
-    </section>
-
-    <!-- ===== التصنيفات ===== -->
-    <section class="card sec" id="sec-cats" hidden>
-      <div data-admin>
-        <h3>بيانات التصنيف</h3>
-        <div class="form-row">
-          <div class="f">الرقم التسلسلي<input id="catId" readonly style="width:90px"></div>
-          <div class="f">اسم التصنيف<input id="catName" maxlength="80"></div>
+    <section class="card sec" id="secItems" hidden>
+      <div data-write>
+        <h3>إضافة مادة (الرقم تلقائي)</h3>
+        <div class="row">
+          <div class="f">اسم المادة<input id="niName" maxlength="120"></div>
+          <div class="f">الوحدة<input id="niUnit" maxlength="30" style="width:110px"></div>
+          <div class="f">الصنف<input id="niCat" maxlength="60" style="width:140px"></div>
+          <div class="f">رصيد أول المدة<input id="niOpen" type="number" min="0" step="any" style="width:130px"></div>
+          <button id="btnItem">إضافة</button>
         </div>
       </div>
-      <div class="toolbar noprint">
-        <input type="search" id="catSearch" placeholder="بحث…">
-        <button class="sub" data-admin id="btnCatNew">جديد</button>
-        <button class="sub" data-admin id="btnCatSave">حفظ</button>
-        <button class="sub danger" data-admin id="btnCatDel">حذف</button>
-        <button class="sub" id="btnCatPrint">طباعة</button>
-        <button class="sub" id="btnCatExp">تصدير Excel</button>
-      </div>
-      <div class="tw"><table><thead><tr id="catsHead"></tr></thead><tbody id="catsBody"></tbody></table></div>
-      <div class="pager" id="catsPager"></div>
-    </section>
-
-    <!-- ===== المواد ===== -->
-    <section class="card sec" id="sec-items" hidden>
-      <div data-admin>
-        <h3>بيانات المادة (للجميع - الأرصدة خاصة بكل مستودع)</h3>
-        <div class="form-row">
-          <div class="f">الرقم التسلسلي<input id="itemId" readonly style="width:90px"></div>
-          <div class="f">اسم المادة<input id="itemName" maxlength="120"></div>
-          <div class="f">الوحدة<input id="itemUnit" maxlength="30" style="width:100px"></div>
-          <div class="f">التصنيف<select id="itemCat" style="width:150px"></select></div>
-        </div>
-      </div>
-      <div class="toolbar noprint">
-        <input type="search" id="itemSearch" placeholder="بحث…">
-        <select id="itemFilterCat"><option value="">كل التصنيفات</option></select>
-        <button class="sub" data-admin id="btnItemNew">جديد</button>
-        <button class="sub" data-admin id="btnItemSave">حفظ</button>
-        <button class="sub danger" data-admin id="btnItemDel">حذف</button>
-        <button class="sub" id="btnItemPrint">طباعة</button>
-        <button class="sub" id="btnItemExp">تصدير Excel</button>
-      </div>
-      <div class="tw"><table><thead><tr id="itemsHead"></tr></thead><tbody id="itemsBody"></tbody></table></div>
+      <h3 style="margin-top:18px">المواد والأرصدة <button class="sub" id="btnExpItems" style="margin-right:10px;padding:4px 12px">تصدير Excel</button></h3>
+      <input id="itemQ" placeholder="بحث في المواد…" style="width:260px;margin-top:6px">
+      <div class="tw"><table><thead><tr><th>رقم</th><th>المادة</th><th>الوحدة</th><th>الصنف</th><th>أول المدة</th><th>الرصيد الحالي</th></tr></thead><tbody id="itemsBody"></tbody></table></div>
       <div class="pager" id="itemsPager"></div>
     </section>
 
-    <!-- ===== المستندات ===== -->
-    <section class="card sec" id="sec-docs" hidden>
-      <div data-admin>
-        <h3>بيانات المستند</h3>
-        <div class="form-row">
-          <div class="f">الرقم التسلسلي<input id="docId" readonly style="width:90px"></div>
-          <div class="f">اسم المستند<input id="docName" maxlength="80"></div>
-        </div>
-      </div>
-      <div class="toolbar noprint">
-        <input type="search" id="docSearch" placeholder="بحث…">
-        <button class="sub" data-admin id="btnDocNew">جديد</button>
-        <button class="sub" data-admin id="btnDocSave">حفظ</button>
-        <button class="sub danger" data-admin id="btnDocDel">حذف</button>
-        <button class="sub" id="btnDocPrint">طباعة</button>
-        <button class="sub" id="btnDocExp">تصدير Excel</button>
-      </div>
-      <div class="tw"><table><thead><tr id="docsHead"></tr></thead><tbody id="docsBody"></tbody></table></div>
-      <div class="pager" id="docsPager"></div>
-    </section>
-
-    <!-- ===== المستودعات ===== -->
-    <section class="card sec" id="sec-whs" hidden>
-      <div data-admin>
-        <h3>بيانات المستودع</h3>
-        <div class="form-row">
-          <div class="f">ID<input id="whId" readonly style="width:80px"></div>
-          <div class="f">اسم المستودع<input id="whName" maxlength="80"></div>
-          <div class="f">الحالة<select id="whStatus"><option>نشط</option><option>متوقف</option></select></div>
-        </div>
-      </div>
-      <div class="toolbar noprint">
-        <button class="sub" data-admin id="btnWhNew">جديد</button>
-        <button class="sub" data-admin id="btnWhSave">حفظ</button>
-        <button class="sub danger" data-admin id="btnWhDel">حذف</button>
-        <button class="sub" id="btnWhPrint">طباعة</button>
-        <button class="sub" id="btnWhExp">تصدير Excel</button>
-      </div>
-      <div class="tw"><table><thead><tr id="whsHead"></tr></thead><tbody id="whsBody"></tbody></table></div>
-      <div class="pager" id="whsPager"></div>
-    </section>
-
-    <!-- ===== التقارير ===== -->
-    <section class="card sec" id="sec-reports" hidden>
+    <section class="card sec" id="secReports" hidden>
       <h3>تقرير الحركات</h3>
-      <div class="toolbar noprint">
-        <input type="search" id="rfQ" placeholder="بحث عام…">
-        <select id="rfType"><option value="">كل الأنواع</option><option>إدخال</option><option>إخراج</option></select>
-        <select id="rfStatus"><option value="">كل الحالات</option><option>فعال</option><option>مُدوّر</option></select>
-        <select id="rfItem"><option value="">كل المواد</option></select>
-        <select id="rfDoc"><option value="">كل المستندات</option></select>
-        <select id="rfUser"><option value="">كل المستخدمين</option></select>
-        <input type="date" id="rfDateFrom" title="من">
-        <input type="date" id="rfDateTo" title="إلى">
-        <button class="sub" id="btnRepPrint">طباعة</button>
-        <button class="sub" id="btnRepExp">تصدير Excel</button>
+      <div class="row noprint">
+        <select id="rpType"><option value="">كل الحركات</option><option>إدخال</option><option>إخراج</option></select>
+        <select id="rpStat"><option value="">كل الحالات</option><option>فعال</option><option>مُدوّر</option></select>
+        <button class="sub" id="btnPrint">طباعة</button><button class="sub" id="btnExpOps">تصدير Excel</button>
       </div>
       <div class="sum" id="rpSum"></div>
-      <div class="tw"><table><thead><tr id="reportsHead"></tr></thead><tbody id="reportsBody"></tbody></table></div>
-      <div class="pager" id="reportsPager"></div>
+      <div class="tw"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>النوع</th><th>رقم المادة</th><th>المادة</th><th>الكمية</th><th>المستند</th><th>ملاحظات</th><th>الحالة</th><th>المنفّذ</th></tr></thead><tbody id="repBody"></tbody></table></div>
+      <div class="pager" id="repPager"></div>
     </section>
 
-    <!-- ===== المستخدمون ===== -->
-    <section class="card sec" id="sec-users" hidden>
+    <section class="card sec" id="secWh" hidden>
+      <h3>إضافة مستودع جديد</h3>
+      <div class="row"><div class="f">اسم المستودع<input id="nwName" maxlength="80"></div><button id="btnWh">إنشاء وربط</button></div>
+      <div class="tw"><table><thead><tr><th>ID</th><th>المستودع</th><th>الحالة</th><th>تاريخ الإنشاء</th></tr></thead><tbody id="whBody"></tbody></table></div>
+    </section>
+
+    <section class="card sec" id="secRoll" hidden>
+      <h3>تدوير الرصيد الدوري</h3>
+      <p>يرحّل الرصيد الحالي ليصبح «رصيد أول المدة» ويوسم الحركات الفعالة «مُدوّر» دون حذف أي سجل. يُنفَّذ على المستودع النشط.</p>
+      <button class="danger" id="btnRoll">تنفيذ التدوير</button>
+    </section>
+
+    <section class="card sec" id="secUsers" hidden>
       <h3>إدارة المستخدمين</h3>
-      <div class="form-row">
+      <div class="row">
         <div class="f">المعرف<input id="usId" readonly style="width:70px"></div>
         <div class="f">اسم المستخدم<input id="usName" maxlength="40" autocomplete="off"></div>
         <div class="f">الاسم الكامل<input id="usFull" maxlength="80"></div>
-        <div class="f">بريد Google<input id="usMail" type="email" maxlength="100" autocomplete="off" style="width:180px"></div>
-        <div class="f">كلمة المرور<input id="usPass" type="password" maxlength="100" autocomplete="new-password" placeholder="اترك فارغاً" style="width:160px"></div>
+        <div class="f">بريد Google (للمشاركة)<input id="usMail" type="email" maxlength="100" autocomplete="off" style="width:200px"></div>
+        <div class="f">كلمة السر (8+ أحرف)<input id="usPass" type="password" maxlength="100" autocomplete="new-password" placeholder="اتركها فارغة لعدم التغيير"></div>
         <div class="f">الصلاحية<select id="usRole"><option>أمين مستودع</option><option>مشاهد</option><option>مدير</option></select></div>
       </div>
-      <div id="usWhBox" style="margin:6px 0"><b>المستودعات:</b><div class="checks" id="usChecks"></div></div>
-      <div class="toolbar noprint">
-        <button class="sub" id="btnUserNew">جديد</button>
-        <button class="sub" id="btnUserSave">حفظ</button>
-        <button class="sub danger" id="btnUserDel">حذف</button>
-        <button class="sub" id="btnUserPrint">طباعة</button>
-        <button class="sub" id="btnUserExp">تصدير Excel</button>
-      </div>
-      <div class="tw"><table><thead><tr id="usersHead"></tr></thead><tbody id="usersBody"></tbody></table></div>
-      <div class="pager" id="usersPager"></div>
-    </section>
-
-    <!-- ===== سجل التعديل ===== -->
-    <section class="card sec" id="sec-log" hidden>
-      <h3>سجل التعديل (آخر 1000 عملية)</h3>
-      <div class="toolbar noprint">
-        <button class="sub" id="btnLogPrint">طباعة</button>
-        <button class="sub" id="btnLogExp">تصدير Excel</button>
-      </div>
-      <div class="tw"><table><thead><tr id="logHead"></tr></thead><tbody id="logBody"></tbody></table></div>
-      <div class="pager" id="logPager"></div>
+      <div id="usWhBox" style="margin-top:10px"><b>المستودعات المسموحة:</b><div class="checks" id="usChecks"></div></div>
+      <div class="row" style="margin-top:10px"><button id="btnUser">حفظ</button><button class="sub" id="btnUserNew">جديد</button></div>
+      <div class="tw"><table><thead><tr><th>المعرف</th><th>المستخدم</th><th>الاسم</th><th>البريد</th><th>الصلاحية</th><th>المستودعات</th><th></th></tr></thead><tbody id="usersBody"></tbody></table></div>
     </section>
   </main>
 </div>
