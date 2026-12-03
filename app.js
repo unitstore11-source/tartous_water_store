@@ -1,32 +1,42 @@
 "use strict";
-const API = "https://script.google.com/macros/s/AKfycbzufAXNY3SfZQO4wnv0sRFVRLLjqnGcdMNTlDpsWTIWolZat15Vq--nMPWLJJpCLoxyng/exec";
+const API = "https://script.google.com/macros/s/AKfycbyX1j885CIVA4ytyNt4vu4FahY0lF7SR_Diyh--dpYcxo6P3fDTtsJ8ktsNm2AXKvrO/exec";
 const PAGE = 50, IDLE_MS = 15 * 60 * 1000;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const debounce = (fn, ms = 150) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
 const S = {
   token: sessionStorage.getItem("wms_t") || "", user: null,
   whs: [], currentWh: "",
-  master: { cats: [], items: [], docs: [] }, data: { items: [], ops: [] },
+  master: { cats: [], items: [], docs: [] }, data: { items: [], ops: [], truncated: false },
   users: [], editLog: [],
   pg: {},
-  sort: { movs: { col: 0, dir: -1 }, items: { col: 0, dir: 1 }, cats: { col: 0, dir: 1 }, docs: { col: 0, dir: 1 } },
-  filters: { type: "", status: "", item: "", doc: "", user: "", dateFrom: "", dateTo: "", q: "" },
+  sort: { movs: { col: 0, dir: -1 }, reports: { col: 0, dir: -1 }, items: { col: 0, dir: 1 }, cats: { col: 0, dir: 1 }, docs: { col: 0, dir: 1 } },
+  filters: {
+    movs: { type: "", status: "", item: "", doc: "", user: "", dateFrom: "", dateTo: "", q: "" },
+    reports: { type: "", status: "", item: "", doc: "", user: "", dateFrom: "", dateTo: "", q: "" }
+  },
   currentNav: "movs"
 };
 
-const TITLES = { movs: "جدول الحركات", roll: "تدوير الرصيد", cats: "التصنيفات", items: "المواد", docs: "المستندات", whs: "المستودعات", reports: "تقرير الحركات", users: "المستخدمون", log: "سجل التعديل" };
-const SUBS = {
-  ops: [{ id: "movs", label: "جدول الحركات" }, { id: "roll", label: "تدوير الرصيد", admin: true }],
-  master: [{ id: "cats", label: "التصنيفات" }, { id: "items", label: "المواد" }, { id: "docs", label: "المستندات" }, { id: "whs", label: "المستودعات" }],
-  reports: [{ id: "reports", label: "تقرير الحركات" }],
-  settings: [{ id: "users", label: "المستخدمون", admin: true }, { id: "log", label: "سجل التعديل", admin: true }]
+const TITLES = {
+  cats: "التصنيفات", items: "المواد", docs: "المستندات", whs: "المستودعات",
+  movs: "جدول الحركات", roll: "تدوير الرصيد",
+  reports: "تقرير الحركات", log: "سجل العمليات",
+  users: "المستخدمون"
 };
+const SUBS = {
+  master: [{ id: "cats", label: "التصنيفات" }, { id: "items", label: "المواد" }, { id: "docs", label: "المستندات" }, { id: "whs", label: "المستودعات" }],
+  ops: [{ id: "movs", label: "جدول الحركات" }, { id: "roll", label: "تدوير الرصيد", admin: true }],
+  reports: [{ id: "reports", label: "تقرير الحركات" }, { id: "log", label: "سجل العمليات", admin: true }],
+  settings: [{ id: "users", label: "المستخدمون", admin: true }]
+};
+const ADMIN_NAV = ["roll", "users", "log"];
 
 let idleT, toastT, pend = 0;
 
 /* ========== اتصال ========== */
-function busy(on) { pend += on ? 1 : -1; $("bar").hidden = pend <= 0; }
+function busy(on) { pend = Math.max(0, pend + (on ? 1 : -1)); $("bar").hidden = pend <= 0; }
 async function call(action, data) {
   busy(true);
   try {
@@ -52,17 +62,28 @@ function confirm_(msg, title) {
 }
 
 /* ========== modal ========== */
+let modalCleanup = null;
 function openModal(title, bodyHtml, onSave) {
+  if (modalCleanup) modalCleanup();
   $("mdTitle").textContent = title;
   $("mdBody").innerHTML = bodyHtml;
   $("modalOverlay").hidden = false;
   const close = () => { $("modalOverlay").hidden = true; cleanup(); };
-  const save = async () => { const r = await onSave(); if (r !== false) close(); };
+  const save = async () => {
+    const btn = $("mdSave");
+    btn.disabled = true;
+    try {
+      const r = await onSave();
+      if (r !== false) close();
+    } finally { btn.disabled = false; }
+  };
   const cleanup = () => {
     $("mdClose").removeEventListener("click", close);
     $("mdCancel").removeEventListener("click", close);
     $("mdSave").removeEventListener("click", save);
+    modalCleanup = null;
   };
+  modalCleanup = cleanup;
   $("mdClose").addEventListener("click", close);
   $("mdCancel").addEventListener("click", close);
   $("mdSave").addEventListener("click", save);
@@ -75,6 +96,14 @@ function showLogin() { $("appView").hidden = true; $("loginView").hidden = false
 function resetIdle() { clearTimeout(idleT); if (S.user) idleT = setTimeout(() => { doLogout(true); $("loginErr").textContent = "خروج تلقائي لعدم النشاط."; }, IDLE_MS); }
 let lastAct = 0;
 ["click", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, () => { const n = Date.now(); if (n - lastAct > 5000) { lastAct = n; resetIdle(); } }, { passive: true }));
+
+/* تحرير الجلسة عند إغلاق المتصفح */
+window.addEventListener("pagehide", () => {
+  if (S.token && S.user && navigator.sendBeacon) {
+    const blob = new Blob([JSON.stringify({ action: "logout", token: S.token })], { type: "text/plain;charset=utf-8" });
+    navigator.sendBeacon(API, blob);
+  }
+});
 
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -99,26 +128,35 @@ $("lgChangePw").addEventListener("change", () => {
 });
 $("btnLogout").addEventListener("click", () => doLogout(true));
 
+function buildWhSelector() {
+  let html = S.whs.map(w => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join("");
+  if (S.user && S.user.isAdmin) html = `<option value="ALL">🌐 الكل (جميع المستودعات)</option>` + html;
+  $("whSel").innerHTML = html;
+  if (S.currentWh && [...$("whSel").options].some(o => o.value === S.currentWh)) $("whSel").value = S.currentWh;
+  else {
+    S.currentWh = (S.user && S.user.isAdmin) ? "ALL" : (S.whs[0] ? S.whs[0].id : "");
+    $("whSel").value = S.currentWh;
+  }
+}
+
 function enterApp(j) {
   S.user = j.user; S.whs = j.warehouses || [];
   $("loginView").hidden = true; $("appView").hidden = false;
   $("uName").textContent = S.user.fullName; $("uRole").textContent = S.user.role;
   document.querySelectorAll("[data-admin]").forEach(e => e.hidden = !S.user.isAdmin);
   document.querySelectorAll("[data-write]").forEach(e => e.hidden = !S.user.canWrite);
-  let html = S.whs.map(w => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join("");
-  if (S.user.isAdmin) html = `<option value="ALL">🌐 الكل (جميع المستودعات)</option>` + html;
-  $("whSel").innerHTML = html;
   S.currentWh = S.user.isAdmin ? "ALL" : (S.whs[0] ? S.whs[0].id : "");
-  $("whSel").value = S.currentWh;
+  buildWhSelector();
   $("opDate").value = new Date().toISOString().slice(0, 10);
   if (j.first) applySnapshot(j.first); else if (S.currentWh) loadSnapshot();
-  showMainTab("ops"); nav("movs"); resetIdle();
+  showMainTab("ops", false); nav("movs"); resetIdle();
 }
+
 async function doLogout(callServer) {
-  if (callServer && S.token) call("logout", {});
+  if (callServer && S.token) await call("logout", {});
   clearTimeout(idleT);
   S.token = ""; S.user = null; S.whs = []; S.currentWh = "";
-  S.master = { cats: [], items: [], docs: [] }; S.data = { items: [], ops: [] };
+  S.master = { cats: [], items: [], docs: [] }; S.data = { items: [], ops: [], truncated: false };
   S.users = []; S.editLog = []; S.pg = {};
   sessionStorage.removeItem("wms_t");
   document.querySelectorAll("tbody,.pager").forEach(e => e.innerHTML = "");
@@ -128,26 +166,33 @@ async function doLogout(callServer) {
 }
 
 /* ========== Navigation ========== */
-function showMainTab(tab) {
+function showMainTab(tab, openMenu = true) {
   document.querySelectorAll(".nav-group").forEach(g => g.classList.toggle("active", g.dataset.main === tab));
   const subs = (SUBS[tab] || []).filter(s => !s.admin || (S.user && S.user.isAdmin));
   $("subnav").innerHTML = subs.map(s => `<button class="subnav-btn" data-nav="${s.id}">${s.label}</button>`).join("");
   document.querySelectorAll(".nav-submenu").forEach(m => m.classList.remove("open"));
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("open"));
-  document.querySelectorAll(".nav-group").forEach(g => {
-    if (g.dataset.main === tab) {
-      const m = g.querySelector(".nav-submenu");
-      const b = g.querySelector(".nav-btn");
-      if (m) m.classList.add("open");
-      if (b) b.classList.add("open");
-    }
-  });
+  if (openMenu) {
+    document.querySelectorAll(".nav-group").forEach(g => {
+      if (g.dataset.main === tab) {
+        const m = g.querySelector(".nav-submenu");
+        const b = g.querySelector(".nav-btn");
+        if (m) m.classList.add("open");
+        if (b) b.classList.add("open");
+      }
+    });
+  }
+}
+function findMainForNav(id) {
+  for (const k in SUBS) if (SUBS[k].some(s => s.id === id)) return k;
+  return "ops";
 }
 function nav(id) {
   if (ADMIN_NAV.includes(id) && !(S.user && S.user.isAdmin)) return;
+  showMainTab(findMainForNav(id), false);
   S.currentNav = id;
   document.querySelectorAll(".sec").forEach(s => s.hidden = s.id !== "sec-" + id);
-  document.querySelectorAll(".subnav-btn").forEach(b => b.classList.toggle("active", b.dataset.nav === id));
+  document.querySelectorAll(".subnav-btn,[data-nav]").forEach(b => b.classList.toggle("active", b.dataset.nav === id));
   $("secTitle").textContent = TITLES[id] || "";
   if (id === "movs") paintMovs();
   else if (id === "cats") paintCats();
@@ -159,14 +204,22 @@ function nav(id) {
   else if (id === "log") loadLog();
   else if (id === "roll") paintRoll();
 }
-const ADMIN_NAV = ["roll", "users", "log"];
 
 document.addEventListener("click", e => {
   if (!e.target.closest("#opDD,#opItem")) $("opDD").hidden = true;
-  const nav = e.target.closest("[data-nav]");
-  if (nav) { e.preventDefault(); nav_go(nav.dataset.nav); return; }
+  if (!e.target.closest(".ms-wrap")) document.querySelectorAll(".ms-wrap.open").forEach(w => w.classList.remove("open"));
+  const msBtn = e.target.closest(".ms-btn");
+  if (msBtn) { e.preventDefault(); msBtn.closest(".ms-wrap").classList.toggle("open"); return; }
+  const navEl = e.target.closest("[data-nav]");
+  if (navEl) { e.preventDefault(); nav(navEl.dataset.nav); return; }
   const sub = e.target.closest("[data-navsub]");
-  if (sub) { e.preventDefault(); showMainTab(sub.dataset.navsub); return; }
+  if (sub) {
+    e.preventDefault();
+    const g = sub.closest(".nav-group");
+    const wasOpen = g && g.querySelector(".nav-submenu")?.classList.contains("open");
+    showMainTab(sub.dataset.navsub, !wasOpen);
+    return;
+  }
   const pg = e.target.closest("[data-pg]");
   if (pg) { S.pg[pg.dataset.pg].page += +pg.dataset.d; draw(pg.dataset.pg); return; }
   const pick = e.target.closest("[data-pick]");
@@ -174,16 +227,18 @@ document.addEventListener("click", e => {
   const sortTh = e.target.closest("th[data-sort]");
   if (sortTh) {
     const s = sortTh.dataset.sort, col = +sortTh.dataset.col, st = S.sort[s];
+    if (!st) return;
     if (st.col === col) st.dir = -st.dir; else { st.col = col; st.dir = 1; }
     if (s === "items") paintItems(); else if (s === "cats") paintCats(); else if (s === "docs") paintDocs(); else if (s === "movs") paintMovs(); else if (s === "reports") paintReports();
     return;
   }
   const rowAct = e.target.closest("[data-rowact]");
   if (rowAct) { handleRowAct(rowAct.dataset.rowact, rowAct.dataset.id, rowAct.dataset.sub); return; }
-  // close submenus when clicking outside
-  if (!e.target.closest(".nav-group")) { document.querySelectorAll(".nav-submenu").forEach(m => m.classList.remove("open")); document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("open")); }
+  if (!e.target.closest(".nav-group")) {
+    document.querySelectorAll(".nav-submenu").forEach(m => m.classList.remove("open"));
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("open"));
+  }
 });
-function nav_go(id) { nav(id); document.querySelectorAll(".nav-submenu").forEach(m => m.classList.remove("open")); document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("open")); }
 
 $("whSel").addEventListener("change", () => { S.currentWh = $("whSel").value; loadSnapshot(); });
 
@@ -195,16 +250,24 @@ async function loadSnapshot() {
 }
 function applySnapshot(j) {
   S.master.cats = j.cats || []; S.master.docs = j.docs || [];
-  S.data.items = j.items || []; S.data.ops = j.operations || [];
-  $("opDoc").innerHTML = '<option value="">اختر المستند</option>' + S.master.docs.map(d => `<option value="${esc(d[1])}">${esc(d[1])}</option>`).join("");
-  // rebuild item filter
-  const itemFilter = $("mfItem");
-  if (itemFilter) itemFilter.innerHTML = '<option value="">كل المواد</option>' + S.data.items.map(i => `<option value="${esc(i[0])}">${esc(i[0])} - ${esc(i[1])}</option>`).join("");
-  const docFilter = $("mfDoc");
-  if (docFilter) docFilter.innerHTML = '<option value="">كل المستندات</option>' + S.master.docs.map(d => `<option value="${esc(d[1])}">${esc(d[1])}</option>`).join("");
-  const users = new Set(S.data.ops.map(o => o[8]));
-  const userFilter = $("mfUser");
-  if (userFilter) userFilter.innerHTML = '<option value="">كل المستخدمين</option>' + [...users].map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join("");
+  S.data.items = j.items || []; S.data.ops = j.operations || []; S.data.truncated = !!j.truncated;
+
+  const docOpts = '<option value="">اختر المستند</option>' + S.master.docs.map(d => `<option value="${esc(d[1])}">${esc(d[1])}</option>`).join("");
+  $("opDoc").innerHTML = docOpts;
+
+  const itemOpts = '<option value="">كل المواد</option>' + S.data.items.map(i => `<option value="${esc(i[0])}">${esc(i[0])} - ${esc(i[1])}</option>`).join("");
+  const docFOpts = '<option value="">كل المستندات</option>' + S.master.docs.map(d => `<option value="${esc(d[1])}">${esc(d[1])}</option>`).join("");
+  const users = [...new Set(S.data.ops.map(o => o[8]).filter(Boolean))];
+  const userFOpts = '<option value="">كل المستخدمين</option>' + users.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join("");
+
+  ["mfItem", "rfItem"].forEach(id => { const el = $(id); if (el) { const v = el.value; el.innerHTML = itemOpts; el.value = v; } });
+  ["mfDoc", "rfDoc"].forEach(id => { const el = $(id); if (el) { const v = el.value; el.innerHTML = docFOpts; el.value = v; } });
+  ["mfUser", "rfUser"].forEach(id => { const el = $(id); if (el) { const v = el.value; el.innerHTML = userFOpts; el.value = v; } });
+
+  const cf = $("itemFilterCat");
+  if (cf) { const v = cf.value; cf.innerHTML = '<option value="">كل التصنيفات</option>' + S.master.cats.map(c => `<option value="${esc(c[1])}">${esc(c[1])}</option>`).join(""); cf.value = v; }
+
+  checkOp();
   if (S.currentNav === "movs") paintMovs();
   else if (S.currentNav === "items") paintItems();
   else if (S.currentNav === "reports") paintReports();
@@ -213,7 +276,7 @@ function applySnapshot(j) {
   else if (S.currentNav === "whs") loadWhs();
 }
 
-/* ========== Sort helpers ========== */
+/* ========== Sort & Pagination helpers ========== */
 function sortRows(rows, sort) {
   if (!sort || sort.col == null) return rows;
   return rows.slice().sort((a, b) => {
@@ -236,20 +299,21 @@ function draw(key) {
 function sortHeaders(arr, key) {
   return arr.map((c, i) => `<th data-sort="${key}" data-col="${i}">${c}${S.sort[key] && S.sort[key].col === i ? (S.sort[key].dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("");
 }
-function actionsHtml(id, opts) {
+function actionsHtml(id, opts, sub) {
   let html = '<td class="actions">';
-  if (opts.edit) html += `<button class="btn-icon" data-rowact="edit" data-id="${esc(id)}" title="تعديل">✎</button>`;
-  if (opts.setOpening) html += `<button class="btn-icon" data-rowact="opening" data-id="${esc(id)}" title="تحديد رصيد أول المدة">⚖</button>`;
-  if (opts.del) html += `<button class="btn-icon danger" data-rowact="del" data-id="${esc(id)}" title="حذف">🗑</button>`;
+  const subAttr = sub ? ` data-sub="${esc(sub)}"` : "";
+  if (opts.edit) html += `<button class="btn-icon" data-rowact="edit" data-id="${esc(id)}"${subAttr} title="تعديل">✎</button>`;
+  if (opts.setOpening) html += `<button class="btn-icon" data-rowact="opening" data-id="${esc(id)}"${subAttr} title="تحديد رصيد أول المدة">⚖</button>`;
+  if (opts.del) html += `<button class="btn-icon danger" data-rowact="del" data-id="${esc(id)}"${subAttr} title="حذف">🗑</button>`;
   html += "</td>";
   return html;
 }
 
 /* ========== الحركات ========== */
 const MOV_COLS = ["الرقم التسلسلي", "التاريخ", "النوع", "رقم المادة", "اسم المادة", "الكمية", "المستند", "ملاحظات", "اسم المستخدم", "تاريخ الإدخال", "الحالة"];
-function filteredMovs() {
-  let rows = S.data.ops.slice();
-  const f = S.filters;
+function filterMovList(sourceRows, scope) {
+  let rows = sourceRows.slice();
+  const f = S.filters[scope];
   if (f.type) rows = rows.filter(r => r[2] === f.type);
   if (f.status) rows = rows.filter(r => r[10] === f.status);
   if (f.item) rows = rows.filter(r => r[3] === f.item);
@@ -257,24 +321,35 @@ function filteredMovs() {
   if (f.user) rows = rows.filter(r => r[8] === f.user);
   if (f.dateFrom) rows = rows.filter(r => r[1] >= f.dateFrom);
   if (f.dateTo) rows = rows.filter(r => r[1] <= f.dateTo);
-  if (f.q) { const q = f.q.toLowerCase(); rows = rows.filter(r => r.join(" ").toLowerCase().includes(q)); }
-  return sortRows(rows, S.sort.movs);
+  if (f.q) { const q = f.q.toLowerCase(); rows = rows.filter(r => r.slice(0, 12).join(" ").toLowerCase().includes(q)); }
+  return sortRows(rows, S.sort[scope]);
 }
 function paintMovs() {
-  const rows = filteredMovs(), isAll = S.currentWh === "ALL", canDel = S.user && S.user.isAdmin;
+  const rows = filterMovList(S.data.ops, "movs"), isAll = S.currentWh === "ALL", canDel = S.user && S.user.isAdmin;
   $("movsHead").innerHTML = sortHeaders(MOV_COLS, "movs") + (isAll ? "<th>المستودع</th>" : "") + (canDel ? "<th></th>" : "");
   const cols = (isAll ? 12 : 11) + (canDel ? 1 : 0);
-  paint("movs", rows, r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td><span class="tag ${r[2] === "إدخال" ? "in" : "out"}">${esc(r[2])}</span></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td><td>${esc(r[6])}</td><td>${esc(r[7])}</td><td>${esc(r[8])}</td><td>${esc(r[9])}</td><td>${esc(r[10])}</td>${isAll ? `<td>${esc(r[11] || "")}</td>` : ""}${canDel ? actionsHtml(r[0], { del: true }) : ""}</tr>`, cols);
-  $("movsNote").textContent = isAll ? "عرض مدمج — لا يمكن الإضافة في وضع الكل." : (S.data.ops.length >= 600 ? "يُعرض آخر 600 حركة فقط — التصدير شامل." : "");
+  paint("movs", rows, r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td><span class="tag ${r[2] === "إدخال" ? "in" : "out"}">${esc(r[2])}</span></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="num">${esc(r[5])}</td><td>${esc(r[6])}</td><td>${esc(r[7])}</td><td>${esc(r[8])}</td><td>${esc(r[9])}</td><td>${esc(r[10])}</td>${isAll ? `<td>${esc(r[11] || "")}</td>` : ""}${canDel ? actionsHtml(r[0], { del: true }, isAll ? (r[12] || "") : S.currentWh) : ""}</tr>`, cols);
+  $("movsNote").textContent = isAll ? "عرض مدمج — لا يمكن الإضافة في وضع الكل." : (S.data.truncated ? "يُعرض آخر 600 حركة فقط — التصدير من التقارير يشمل الكل." : "");
 }
+const onMovFilter = debounce(() => {
+  S.filters.movs = { type: $("mfType").value, status: $("mfStatus").value, item: $("mfItem").value, doc: $("mfDoc").value, user: $("mfUser").value, dateFrom: $("mfDateFrom").value, dateTo: $("mfDateTo").value, q: $("mfQ").value };
+  if (S.pg.movs) S.pg.movs.page = 1;
+  paintMovs();
+}, 120);
 ["mfType", "mfStatus", "mfItem", "mfDoc", "mfUser", "mfDateFrom", "mfDateTo", "mfQ"].forEach(id => {
   const el = $(id); if (!el) return;
-  el.addEventListener("input", () => {
-    S.filters = { type: $("mfType").value, status: $("mfStatus").value, item: $("mfItem").value, doc: $("mfDoc").value, user: $("mfUser").value, dateFrom: $("mfDateFrom").value, dateTo: $("mfDateTo").value, q: $("mfQ").value };
-    if (S.pg.movs) S.pg.movs.page = 1;
-    paintMovs();
-  });
+  el.addEventListener("input", onMovFilter);
+  el.addEventListener("change", onMovFilter);
 });
+
+async function delMovRow(id, whId) {
+  const targetWh = whId || S.currentWh;
+  if (!targetWh || targetWh === "ALL") return toast("تعذّر تحديد المستودع لهذه الحركة.", false);
+  if (!(await confirm_("حذف الحركة #" + id + "؟ سيتم عكس تأثيرها على الرصيد.", "تأكيد الحذف"))) return;
+  const j = await call("delMove", { whId: targetWh, id });
+  toast(j.message, j.ok);
+  if (j.ok) await loadSnapshot();
+}
 
 /* item picker */
 function pickItem() { const m = /^\s*(\d+)/.exec($("opItem").value); return m ? S.data.items.find(i => i[0] === m[1]) : null; }
@@ -295,7 +370,7 @@ $("opItem").addEventListener("keydown", e => {
 function checkOp() {
   const it = pickItem(), q = Number($("opQty").value), t = $("opType").value, d = $("opDoc").value;
   const hasBal = it && it[6] === 1;
-  $("opBal").innerHTML = it ? (hasBal ? `الرصيد الحالي: <b>${it[5]}</b> ${esc(it[2])}` : `<span class="warn">⚠ لم يُحدد رصيد أول المدة لهذه المادة بعد. حدده من صفحة المواد.</span>`) : "";
+  $("opBal").innerHTML = it ? (hasBal ? `الرصيد الحالي: <b>${esc(it[5])}</b> ${esc(it[2])}` : `<span class="warn">⚠ لم يُحدد رصيد أول المدة لهذه المادة بعد. حدده من صفحة المواد.</span>`) : "";
   $("btnMoveSave").disabled = !(it && hasBal && (t === "إدخال" || t === "إخراج") && q > 0 && q % 1 === 0 && d && S.currentWh !== "ALL");
 }
 ["opItem", "opType", "opQty", "opDoc"].forEach(i => $(i).addEventListener("input", checkOp));
@@ -337,11 +412,11 @@ function paintCats() {
   $("catsHead").innerHTML = sortHeaders(["الرقم التسلسلي", "اسم التصنيف"], "cats") + (canEdit ? "<th></th>" : "");
   paint("cats", rows, r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td>${canEdit ? actionsHtml(r[0], { edit: true, del: true }) : ""}</tr>`, canEdit ? 3 : 2);
 }
-$("catSearch").addEventListener("input", paintCats);
+$("catSearch").addEventListener("input", debounce(paintCats, 120));
 $("btnCatNew").addEventListener("click", () => {
   openModal("إضافة تصنيف", `<div class="form-grid"><label>اسم التصنيف<input id="mdCatName" maxlength="80"></label></div>`, async () => {
     const name = $("mdCatName").value.trim();
-    if (!name) return false;
+    if (!name) { toast("أدخل اسم التصنيف.", false); return false; }
     if (!(await confirm_("إضافة تصنيف «" + name + "»؟", "تأكيد الإضافة"))) return false;
     const j = await call("addCat", { name }); toast(j.message, j.ok);
     if (j.ok) await loadSnapshot();
@@ -352,7 +427,7 @@ function editCatRow(id) {
   const c = S.master.cats.find(x => x[0] === id); if (!c) return;
   openModal("تعديل تصنيف #" + id, `<div class="form-grid"><label>اسم التصنيف<input id="mdCatName" maxlength="80" value="${esc(c[1])}"></label></div>`, async () => {
     const name = $("mdCatName").value.trim();
-    if (!name) return false;
+    if (!name) { toast("أدخل اسم التصنيف.", false); return false; }
     if (!(await confirm_("تعديل التصنيف؟", "تأكيد التعديل"))) return false;
     const j = await call("editCat", { id, name }); toast(j.message, j.ok);
     if (j.ok) await loadSnapshot();
@@ -379,22 +454,22 @@ function paintItems() {
   $("itemsHead").innerHTML = sortHeaders(["الرقم التسلسلي", "اسم المادة", "الوحدة", "التصنيف", "أول المدة", "الرصيد الحالي"], "items") + ((isAdmin || canWrite) ? "<th></th>" : "");
   const showActions = isAdmin || canWrite;
   paint("items", rows, r => {
-    const opening = r[4] === "" ? '<span class="warn">غير محدد</span>' : esc(r[4]);
+    const hasOpen = r[6] === 1;
+    const opening = !hasOpen ? '<span class="warn">غير محدد</span>' : esc(r[4]);
     const current = r[5] === "" ? "0" : esc(r[5]);
-    const opts = { edit: isAdmin, del: isAdmin, setOpening: canWrite };
-    return `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${opening}</td><td><b>${current}</b></td>${showActions ? actionsHtml(r[0], opts) : ""}</tr>`;
+    /* رصيد أول المدة ثابت بعد تحديده ولا يُعدّل إلا من المدير */
+    const canSetOpen = isAdmin || (canWrite && !hasOpen);
+    const opts = { edit: isAdmin, del: isAdmin, setOpening: canSetOpen };
+    return `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td class="num">${opening}</td><td class="num"><b>${current}</b></td>${showActions ? actionsHtml(r[0], opts) : ""}</tr>`;
   }, showActions ? 7 : 6);
-  // populate category filter
-  const cf = $("itemFilterCat");
-  if (cf.options.length <= 1) cf.innerHTML = '<option value="">كل التصنيفات</option>' + S.master.cats.map(c => `<option value="${esc(c[1])}">${esc(c[1])}</option>`).join("");
 }
-$("itemSearch").addEventListener("input", paintItems);
+$("itemSearch").addEventListener("input", debounce(paintItems, 120));
 $("itemFilterCat").addEventListener("change", paintItems);
 $("btnItemNew").addEventListener("click", () => {
   const catsOpts = S.master.cats.map(c => `<option value="${esc(c[1])}">${esc(c[1])}</option>`).join("");
   openModal("إضافة مادة جديدة", `<div class="form-grid"><label>اسم المادة<input id="mdName" maxlength="120"></label><label>الوحدة<input id="mdUnit" maxlength="30"></label><label>التصنيف<select id="mdCat">${catsOpts}</select></label></div>`, async () => {
     const name = $("mdName").value.trim(), unit = $("mdUnit").value.trim(), category = $("mdCat").value;
-    if (!name || !category) return false;
+    if (!name || !category) { toast("أدخل اسم المادة والتصنيف.", false); return false; }
     if (!(await confirm_("إضافة المادة «" + name + "»؟", "تأكيد الإضافة"))) return false;
     const j = await call("addItem", { name, unit, category }); toast(j.message, j.ok);
     if (j.ok) await loadSnapshot();
@@ -406,7 +481,7 @@ function editItemRow(id) {
   const catsOpts = S.master.cats.map(c => `<option value="${esc(c[1])}" ${c[1] === it[3] ? "selected" : ""}>${esc(c[1])}</option>`).join("");
   openModal("تعديل مادة #" + id, `<div class="form-grid"><label>اسم المادة<input id="mdName" maxlength="120" value="${esc(it[1])}"></label><label>الوحدة<input id="mdUnit" maxlength="30" value="${esc(it[2])}"></label><label>التصنيف<select id="mdCat">${catsOpts}</select></label></div>`, async () => {
     const name = $("mdName").value.trim(), unit = $("mdUnit").value.trim(), category = $("mdCat").value;
-    if (!name || !category) return false;
+    if (!name || !category) { toast("أدخل اسم المادة والتصنيف.", false); return false; }
     if (!(await confirm_("تعديل المادة؟", "تأكيد التعديل"))) return false;
     const j = await call("editItem", { id, name, unit, category }); toast(j.message, j.ok);
     if (j.ok) await loadSnapshot();
@@ -422,8 +497,10 @@ async function delItemRow(id) {
 function setOpeningRow(id) {
   if (S.currentWh === "ALL") return toast("اختر مستودعاً محدداً لتحديد رصيد أول المدة.", false);
   const it = S.data.items.find(x => x[0] === id); if (!it) return;
+  const hasOpen = it[6] === 1;
+  if (hasOpen && !(S.user && S.user.isAdmin)) return toast("رصيد أول المدة ثابت ولا يمكن تعديله إلا من قِبل مدير النظام أو عبر التدوير.", false);
   const cur = it[4] || "0";
-  openModal("تحديد رصيد أول المدة #" + id + " — " + it[1], `<div class="form-grid"><label>رصيد أول المدة (عدد صحيح ≥ 0)<input id="mdOpening" type="number" min="0" step="1" value="${esc(cur)}"></label><p class="hint">سيتم حفظ هذا الرصيد للمستودع الحالي فقط. لن يؤثر على المستودعات الأخرى.</p></div>`, async () => {
+  openModal("تحديد رصيد أول المدة #" + id + " — " + it[1], `<div class="form-grid"><label>رصيد أول المدة (عدد صحيح ≥ 0)<input id="mdOpening" type="number" min="0" step="1" value="${esc(cur)}"></label><p class="hint">سيتم حفظ هذا الرصيد للمستودع الحالي فقط. بعد الحفظ يصبح ثابتاً ولا يعدَّل إلا من قِبل مدير النظام أو عبر التدوير.</p></div>`, async () => {
     const opening = Number($("mdOpening").value);
     if (!isFinite(opening) || opening < 0 || opening % 1 !== 0) { toast("أدخل عدداً صحيحاً ≥ 0.", false); return false; }
     if (!(await confirm_("حفظ رصيد أول المدة = " + opening + "؟", "تأكيد الحفظ"))) return false;
@@ -432,7 +509,7 @@ function setOpeningRow(id) {
     return j.ok;
   });
 }
-$("btnItemExp").addEventListener("click", () => exportXls("المواد", ["الرقم التسلسلي", "اسم المادة", "الوحدة", "التصنيف", "رصيد أول المدة", "الرصيد الحالي"], S.data.items.map(r => [r[0], r[1], r[2], r[3], r[4] || "-", r[5] || "0"])));
+$("btnItemExp").addEventListener("click", () => exportXls("المواد", ["الرقم التسلسلي", "اسم المادة", "الوحدة", "التصنيف", "رصيد أول المدة", "الرصيد الحالي"], S.data.items.map(r => [r[0], r[1], r[2], r[3], r[6] === 1 ? r[4] : "-", r[5] || "0"])));
 $("btnItemPrint").addEventListener("click", () => window.print());
 
 /* ========== المستندات ========== */
@@ -444,12 +521,12 @@ function paintDocs() {
   $("docsHead").innerHTML = sortHeaders(["الرقم التسلسلي", "اسم المستند"], "docs") + (canEdit ? "<th></th>" : "");
   paint("docs", rows, r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td>${canEdit ? actionsHtml(r[0], { edit: true, del: true }) : ""}</tr>`, canEdit ? 3 : 2);
 }
-$("docSearch").addEventListener("input", paintDocs);
+$("docSearch").addEventListener("input", debounce(paintDocs, 120));
 $("btnDocNew").addEventListener("click", () => {
   openModal("إضافة مستند", `<div class="form-grid"><label>اسم المستند<input id="mdDocName" maxlength="80"></label></div>`, async () => {
     const name = $("mdDocName").value.trim();
-    if (!name) return false;
-    if (!(await confirm_("إضافة مستند؟", "تأكيد الإضافة"))) return false;
+    if (!name) { toast("أدخل اسم المستند.", false); return false; }
+    if (!(await confirm_("إضافة مستند «" + name + "»؟", "تأكيد الإضافة"))) return false;
     const j = await call("addDoc", { name }); toast(j.message, j.ok);
     if (j.ok) await loadSnapshot();
     return j.ok;
@@ -459,7 +536,7 @@ function editDocRow(id) {
   const d = S.master.docs.find(x => x[0] === id); if (!d) return;
   openModal("تعديل مستند #" + id, `<div class="form-grid"><label>اسم المستند<input id="mdDocName" maxlength="80" value="${esc(d[1])}"></label></div>`, async () => {
     const name = $("mdDocName").value.trim();
-    if (!name) return false;
+    if (!name) { toast("أدخل اسم المستند.", false); return false; }
     if (!(await confirm_("تعديل المستند؟", "تأكيد التعديل"))) return false;
     const j = await call("editDoc", { id, name }); toast(j.message, j.ok);
     if (j.ok) await loadSnapshot();
@@ -476,21 +553,32 @@ $("btnDocExp").addEventListener("click", () => exportXls("المستندات", [
 $("btnDocPrint").addEventListener("click", () => window.print());
 
 /* ========== المستودعات ========== */
+async function refreshWhList() {
+  const init = await call("init", {});
+  if (init.ok) {
+    S.whs = init.warehouses || [];
+    buildWhSelector();
+  }
+}
 async function loadWhs() {
-  const j = await call("listWh", {});
-  if (!j.ok) return toast(j.message, false);
-  S._whList = j.warehouses;
-  const canEdit = S.user && S.user.isAdmin;
-  $("whsHead").innerHTML = "<th>ID</th><th>اسم المستودع</th><th>الحالة</th><th>تاريخ الإنشاء</th>" + (canEdit ? "<th></th>" : "");
-  paint("whs", j.warehouses, w => `<tr><td>${esc(w.id)}</td><td>${esc(w.name)}</td><td>${esc(w.status)}</td><td>${esc(w.createdAt)}</td>${canEdit ? actionsHtml(w.id, { edit: true, del: true }) : ""}</tr>`, canEdit ? 5 : 4);
+  const isAdmin = S.user && S.user.isAdmin;
+  let list = S.whs.map(w => ({ id: w.id, name: w.name, status: "نشط", createdAt: "-" }));
+  if (isAdmin) {
+    const j = await call("listWh", {});
+    if (!j.ok) return toast(j.message, false);
+    list = j.warehouses;
+  }
+  S._whList = list;
+  $("whsHead").innerHTML = "<th>ID</th><th>اسم المستودع</th><th>الحالة</th><th>تاريخ الإنشاء</th>" + (isAdmin ? "<th></th>" : "");
+  paint("whs", list, w => `<tr><td>${esc(w.id)}</td><td>${esc(w.name)}</td><td>${esc(w.status)}</td><td>${esc(w.createdAt)}</td>${isAdmin ? actionsHtml(w.id, { edit: true, del: true }) : ""}</tr>`, isAdmin ? 5 : 4);
 }
 $("btnWhNew").addEventListener("click", () => {
   openModal("إنشاء مستودع جديد", `<div class="form-grid"><label>اسم المستودع<input id="mdWhName" maxlength="80"></label></div>`, async () => {
     const name = $("mdWhName").value.trim();
-    if (!name) return false;
+    if (!name) { toast("أدخل اسم المستودع.", false); return false; }
     if (!(await confirm_("سيتم إنشاء ملف Google Sheet جديد باسم «مستودع - " + name + "». متابعة؟", "تأكيد الإنشاء"))) return false;
     const j = await call("addWh", { name }); toast(j.message, j.ok);
-    if (j.ok) { const init = await call("init", {}); if (init.ok) { S.whs = init.warehouses; let h = S.whs.map(w => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join(""); if (S.user.isAdmin) h = '<option value="ALL">🌐 الكل (جميع المستودعات)</option>' + h; $("whSel").innerHTML = h; $("whSel").value = S.currentWh; } await loadWhs(); }
+    if (j.ok) { await refreshWhList(); await loadWhs(); }
     return j.ok;
   });
 });
@@ -498,10 +586,10 @@ function editWhRow(id) {
   const w = (S._whList || []).find(x => x.id === id); if (!w) return;
   openModal("تعديل مستودع #" + id, `<div class="form-grid"><label>اسم المستودع<input id="mdWhName" maxlength="80" value="${esc(w.name)}"></label><label>الحالة<select id="mdWhStatus"><option ${w.status === "نشط" ? "selected" : ""}>نشط</option><option ${w.status === "متوقف" ? "selected" : ""}>متوقف</option></select></label></div>`, async () => {
     const name = $("mdWhName").value.trim(), status = $("mdWhStatus").value;
-    if (!name) return false;
+    if (!name) { toast("أدخل اسم المستودع.", false); return false; }
     if (!(await confirm_("تعديل المستودع؟", "تأكيد التعديل"))) return false;
     const j = await call("editWh", { id, name, status }); toast(j.message, j.ok);
-    if (j.ok) await loadWhs();
+    if (j.ok) { await refreshWhList(); await loadWhs(); }
     return j.ok;
   });
 }
@@ -509,70 +597,101 @@ async function delWhRow(id) {
   const w = (S._whList || []).find(x => x.id === id); if (!w) return;
   if (!(await confirm_("سيتم حذف المستودع «" + w.name + "» من القائمة (لن يُحذف ملف Google Sheet). متابعة؟", "تأكيد الحذف"))) return;
   const j = await call("delWh", { id }); toast(j.message, j.ok);
-  if (j.ok) await loadWhs();
+  if (j.ok) { await refreshWhList(); await loadWhs(); }
 }
 $("btnWhExp").addEventListener("click", () => exportXls("المستودعات", ["ID", "اسم المستودع", "الحالة", "تاريخ الإنشاء"], (S._whList || []).map(w => [w.id, w.name, w.status, w.createdAt])));
 $("btnWhPrint").addEventListener("click", () => window.print());
 
 /* ========== التقارير ========== */
 function paintReports() {
-  const rows = filteredMovs(), isAll = S.currentWh === "ALL";
+  const rows = filterMovList(S.data.ops, "reports"), isAll = S.currentWh === "ALL";
   let ai = 0, ao = 0;
   rows.forEach(r => { const q = Number(r[5]) || 0; if (r[2] === "إدخال") ai += q; else if (r[2] === "إخراج") ao += q; });
   $("rpSum").innerHTML = `عدد الحركات: <b>${rows.length}</b> | إجمالي الإدخال: <b>${ai}</b> | إجمالي الإخراج: <b>${ao}</b>`;
   $("reportsHead").innerHTML = sortHeaders(MOV_COLS, "reports") + (isAll ? "<th>المستودع</th>" : "");
-  paint("reports", rows, r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td><span class="tag ${r[2] === "إدخال" ? "in" : "out"}">${esc(r[2])}</span></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td><td>${esc(r[6])}</td><td>${esc(r[7])}</td><td>${esc(r[8])}</td><td>${esc(r[9])}</td><td>${esc(r[10])}</td>${isAll ? `<td>${esc(r[11] || "")}</td>` : ""}</tr>`, isAll ? 12 : 11);
+  paint("reports", rows, r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td><span class="tag ${r[2] === "إدخال" ? "in" : "out"}">${esc(r[2])}</span></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="num">${esc(r[5])}</td><td>${esc(r[6])}</td><td>${esc(r[7])}</td><td>${esc(r[8])}</td><td>${esc(r[9])}</td><td>${esc(r[10])}</td>${isAll ? `<td>${esc(r[11] || "")}</td>` : ""}</tr>`, isAll ? 12 : 11);
 }
+const onRepFilter = debounce(() => {
+  S.filters.reports = { type: $("rfType").value, status: $("rfStatus").value, item: $("rfItem").value, doc: $("rfDoc").value, user: $("rfUser").value, dateFrom: $("rfDateFrom").value, dateTo: $("rfDateTo").value, q: $("rfQ").value };
+  if (S.pg.reports) S.pg.reports.page = 1;
+  paintReports();
+}, 120);
 ["rfType", "rfStatus", "rfItem", "rfDoc", "rfUser", "rfDateFrom", "rfDateTo", "rfQ"].forEach(id => {
   const el = $(id); if (!el) return;
-  el.addEventListener("input", () => {
-    S.filters = { type: $("rfType").value, status: $("rfStatus").value, item: $("rfItem").value, doc: $("rfDoc").value, user: $("rfUser").value, dateFrom: $("rfDateFrom").value, dateTo: $("rfDateTo").value, q: $("rfQ").value };
-    if (S.pg.reports) S.pg.reports.page = 1;
-    paintReports();
-  });
+  el.addEventListener("input", onRepFilter);
+  el.addEventListener("change", onRepFilter);
 });
 $("btnRepPrint").addEventListener("click", () => window.print());
-$("btnRepExp").addEventListener("click", () => {
-  const rows = filteredMovs(), isAll = S.currentWh === "ALL";
+$("btnRepExp").addEventListener("click", async () => {
+  let source = S.data.ops;
+  if (S.data.truncated && S.currentWh) {
+    const j = await call("snapshot", { whId: S.currentWh, all: true });
+    if (j.ok && j.operations) source = j.operations;
+  }
+  const isAll = S.currentWh === "ALL";
+  const rows = filterMovList(source, "reports").map(r => r.slice(0, isAll ? 12 : 11));
   const head = [...MOV_COLS]; if (isAll) head.push("المستودع");
   exportXls("تقرير_الحركات", head, rows);
 });
 
-/* ========== المستخدمون ========== */
+/* ========== المستخدمون (مع قائمة منسدلة متعددة الاختيار للمستودعات) ========== */
+function buildWhDropdownHtml(selectedIds) {
+  const sel = new Set((selectedIds || []).map(String));
+  const label = sel.size ? S.whs.filter(w => sel.has(String(w.id))).map(w => w.name).join("، ") : "اختر المستودعات…";
+  const opts = S.whs.map(w => `<label class="ms-item"><input type="checkbox" value="${esc(w.id)}" ${sel.has(String(w.id)) ? "checked" : ""}><span>${esc(w.name)}</span></label>`).join("");
+  return `<div class="ms-wrap" id="mdUsWhWrap"><button type="button" class="ms-btn" id="mdUsWhBtn">${esc(label || "اختر المستودعات…")}</button><div class="ms-menu">${opts || '<div class="hint" style="padding:8px">لا توجد مستودعات</div>'}</div></div>`;
+}
+function bindUserRoleAndWh() {
+  const roleEl = $("mdUsRole"), boxEl = $("mdUsWhBox"), wrapEl = $("mdUsWhWrap"), btnEl = $("mdUsWhBtn");
+  const syncRole = () => { if (boxEl) boxEl.hidden = roleEl.value === "مدير"; };
+  roleEl.addEventListener("change", syncRole);
+  syncRole();
+  if (wrapEl && btnEl) {
+    wrapEl.addEventListener("change", () => {
+      const checked = [...wrapEl.querySelectorAll("input[type=checkbox]:checked")].map(c => c.nextElementSibling.textContent);
+      btnEl.textContent = checked.length ? checked.join("، ") : "اختر المستودعات…";
+    });
+  }
+}
 async function loadUsers() {
   const j = await call("listUsers", {}); if (!j.ok) return toast(j.message, false);
   S.users = j.users;
   $("usersHead").innerHTML = "<th>المعرف</th><th>اسم المستخدم</th><th>الاسم الكامل</th><th>البريد</th><th>الصلاحية</th><th>المستودعات</th><th></th>";
-  paint("users", S.users, u => `<tr><td>${esc(u.id)}</td><td>${esc(u.username)}</td><td>${esc(u.fullName)}</td><td>${esc(u.email)}</td><td>${esc(u.role)}</td><td>${esc(u.role === "مدير" ? "الكل" : u.warehouses.join("، "))}</td>${actionsHtml(u.id, { edit: true, del: true })}</tr>`, 7);
+  paint("users", S.users, u => {
+    const whNames = u.role === "مدير" ? "الكل" : u.warehouses.map(wid => { const f = S.whs.find(w => String(w.id) === String(wid)); return f ? f.name : wid; }).join("، ");
+    return `<tr><td>${esc(u.id)}</td><td>${esc(u.username)}</td><td>${esc(u.fullName)}</td><td>${esc(u.email)}</td><td>${esc(u.role)}</td><td>${esc(whNames)}</td>${actionsHtml(u.id, { edit: true, del: true })}</tr>`;
+  }, 7);
 }
 $("btnUserNew").addEventListener("click", () => {
-  const whsOpts = S.whs.map(w => `<label class="chk-inline"><input type="checkbox" value="${esc(w.id)}"> ${esc(w.name)}</label>`).join("");
-  openModal("إضافة مستخدم", `<div class="form-grid"><label>اسم المستخدم<input id="mdUsName" maxlength="40"></label><label>الاسم الكامل<input id="mdUsFull" maxlength="80"></label><label>البريد الإلكتروني<input id="mdUsMail" type="email" maxlength="100"></label><label>كلمة المرور (8+)<input id="mdUsPass" type="password" maxlength="100"></label><label>الصلاحية<select id="mdUsRole"><option>أمين مستودع</option><option>مشاهد</option><option>مدير</option></select></label></div><div id="mdUsWhBox" class="form-grid"><b>المستودعات:</b><div>${whsOpts}</div></div>`, async () => {
+  openModal("إضافة مستخدم", `<div class="form-grid"><label>اسم المستخدم<input id="mdUsName" maxlength="40"></label><label>الاسم الكامل<input id="mdUsFull" maxlength="80"></label><label>البريد الإلكتروني<input id="mdUsMail" type="email" maxlength="100"></label><label>كلمة المرور (8+)<input id="mdUsPass" type="password" maxlength="100"></label><label>الصلاحية<select id="mdUsRole"><option>أمين مستودع</option><option>مشاهد</option><option>مدير</option></select></label><label id="mdUsWhBox">المستودعات المسموحة${buildWhDropdownHtml([])}</label></div>`, async () => {
     const data = {
       username: $("mdUsName").value.trim(), fullName: $("mdUsFull").value.trim(), email: $("mdUsMail").value.trim(),
       password: $("mdUsPass").value, role: $("mdUsRole").value,
-      warehouses: [...$("mdBody").querySelectorAll("input[type=checkbox]:checked")].map(c => c.value)
+      warehouses: [...$("mdUsWhWrap").querySelectorAll("input[type=checkbox]:checked")].map(c => c.value)
     };
+    if (!data.username || data.password.length < 8) { toast("تحقق من اسم المستخدم وكلمة المرور (8+ أحرف).", false); return false; }
     if (!(await confirm_("حفظ بيانات المستخدم؟", "تأكيد الحفظ"))) return false;
     const j = await call("saveUser", data); toast(j.message, j.ok);
     if (j.ok) await loadUsers();
     return j.ok;
   });
+  bindUserRoleAndWh();
 });
 function editUserRow(id) {
   const u = S.users.find(x => x.id === id); if (!u) return;
-  const whsOpts = S.whs.map(w => `<label class="chk-inline"><input type="checkbox" value="${esc(w.id)}" ${u.warehouses.includes(String(w.id)) ? "checked" : ""}> ${esc(w.name)}</label>`).join("");
-  openModal("تعديل مستخدم #" + id, `<div class="form-grid"><label>اسم المستخدم<input id="mdUsName" maxlength="40" value="${esc(u.username)}"></label><label>الاسم الكامل<input id="mdUsFull" maxlength="80" value="${esc(u.fullName)}"></label><label>البريد الإلكتروني<input id="mdUsMail" type="email" maxlength="100" value="${esc(u.email)}"></label><label>كلمة المرور الجديدة (اترك فارغة لعدم التغيير)<input id="mdUsPass" type="password" maxlength="100"></label><label>الصلاحية<select id="mdUsRole"><option ${u.role === "أمين مستودع" ? "selected" : ""}>أمين مستودع</option><option ${u.role === "مشاهد" ? "selected" : ""}>مشاهد</option><option ${u.role === "مدير" ? "selected" : ""}>مدير</option></select></label></div><div id="mdUsWhBox" class="form-grid"><b>المستودعات:</b><div>${whsOpts}</div></div>`, async () => {
+  openModal("تعديل مستخدم #" + id, `<div class="form-grid"><label>اسم المستخدم<input id="mdUsName" maxlength="40" value="${esc(u.username)}"></label><label>الاسم الكامل<input id="mdUsFull" maxlength="80" value="${esc(u.fullName)}"></label><label>البريد الإلكتروني<input id="mdUsMail" type="email" maxlength="100" value="${esc(u.email)}"></label><label>كلمة المرور الجديدة (اتركها فارغة لعدم التغيير)<input id="mdUsPass" type="password" maxlength="100"></label><label>الصلاحية<select id="mdUsRole"><option ${u.role === "أمين مستودع" ? "selected" : ""}>أمين مستودع</option><option ${u.role === "مشاهد" ? "selected" : ""}>مشاهد</option><option ${u.role === "مدير" ? "selected" : ""}>مدير</option></select></label><label id="mdUsWhBox">المستودعات المسموحة${buildWhDropdownHtml(u.warehouses)}</label></div>`, async () => {
     const data = {
       id, username: $("mdUsName").value.trim(), fullName: $("mdUsFull").value.trim(), email: $("mdUsMail").value.trim(),
       password: $("mdUsPass").value, role: $("mdUsRole").value,
-      warehouses: [...$("mdBody").querySelectorAll("input[type=checkbox]:checked")].map(c => c.value)
+      warehouses: [...$("mdUsWhWrap").querySelectorAll("input[type=checkbox]:checked")].map(c => c.value)
     };
+    if (!data.username) { toast("أدخل اسم المستخدم.", false); return false; }
     if (!(await confirm_("تعديل بيانات المستخدم؟", "تأكيد التعديل"))) return false;
     const j = await call("saveUser", data); toast(j.message, j.ok);
     if (j.ok) await loadUsers();
     return j.ok;
   });
+  bindUserRoleAndWh();
 }
 async function delUserRow(id) {
   const u = S.users.find(x => x.id === id); if (!u) return;
@@ -583,14 +702,14 @@ async function delUserRow(id) {
 $("btnUserExp").addEventListener("click", () => exportXls("المستخدمون", ["المعرف", "اسم المستخدم", "الاسم الكامل", "البريد", "الصلاحية", "المستودعات"], S.users.map(u => [u.id, u.username, u.fullName, u.email, u.role, u.role === "مدير" ? "الكل" : u.warehouses.join("، ")])));
 $("btnUserPrint").addEventListener("click", () => window.print());
 
-/* ========== سجل التعديل ========== */
+/* ========== سجل العمليات ========== */
 async function loadLog() {
   const j = await call("getLog", { limit: 1000 }); if (!j.ok) return toast(j.message, false);
   S.editLog = j.rows;
   $("logHead").innerHTML = "<th>الوقت</th><th>المستخدم</th><th>المستودع</th><th>الجدول</th><th>العملية</th><th>رقم السجل</th><th>التفاصيل</th>";
   paint("log", S.editLog, r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td><td>${esc(r[6])}</td></tr>`, 7);
 }
-$("btnLogExp").addEventListener("click", () => exportXls("سجل_التعديل", ["الوقت", "المستخدم", "المستودع", "الجدول", "العملية", "رقم السجل", "التفاصيل"], S.editLog));
+$("btnLogExp").addEventListener("click", () => exportXls("سجل_العمليات", ["الوقت", "المستخدم", "المستودع", "الجدول", "العملية", "رقم السجل", "التفاصيل"], S.editLog));
 $("btnLogPrint").addEventListener("click", () => window.print());
 
 /* ========== التدوير ========== */
