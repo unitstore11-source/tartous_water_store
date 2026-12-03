@@ -1,5 +1,5 @@
 "use strict";
-const API = "https://script.google.com/macros/s/AKfycbyX1j885CIVA4ytyNt4vu4FahY0lF7SR_Diyh--dpYcxo6P3fDTtsJ8ktsNm2AXKvrO/exec";
+const API = "https://script.google.com/macros/s/AKfycbzZ0Y5o7EQOqN99bhIEIvEqRYB8aD4T1JHyJBso3IkXelQXKtDfcoU1fjIw1jegdGsDVQ/exec";
 const PAGE = 50, IDLE_MS = 15 * 60 * 1000;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -9,7 +9,7 @@ const S = {
   token: sessionStorage.getItem("wms_t") || "", user: null,
   whs: [], currentWh: "",
   master: { cats: [], items: [], docs: [] }, data: { items: [], ops: [], truncated: false },
-  users: [], editLog: [],
+  users: [], online: [], editLog: [],
   pg: {},
   sort: { movs: { col: 0, dir: -1 }, reports: { col: 0, dir: -1 }, items: { col: 0, dir: 1 }, cats: { col: 0, dir: 1 }, docs: { col: 0, dir: 1 } },
   filters: {
@@ -23,17 +23,17 @@ const TITLES = {
   cats: "التصنيفات", items: "المواد", docs: "المستندات", whs: "المستودعات",
   movs: "جدول الحركات", roll: "تدوير الرصيد",
   reports: "تقرير الحركات", log: "سجل العمليات",
-  users: "المستخدمون"
+  users: "المستخدمون", online: "المستخدمون المتصلون"
 };
-const SUBS = {
-  master: [{ id: "cats", label: "التصنيفات" }, { id: "items", label: "المواد" }, { id: "docs", label: "المستندات" }, { id: "whs", label: "المستودعات" }],
-  ops: [{ id: "movs", label: "جدول الحركات" }, { id: "roll", label: "تدوير الرصيد", admin: true }],
-  reports: [{ id: "reports", label: "تقرير الحركات" }, { id: "log", label: "سجل العمليات", admin: true }],
-  settings: [{ id: "users", label: "المستخدمون", admin: true }]
+const MAIN_GROUPS = {
+  master: ["cats", "items", "docs", "whs"],
+  ops: ["movs", "roll"],
+  reports: ["reports", "log"],
+  settings: ["users", "online"]
 };
-const ADMIN_NAV = ["roll", "users", "log"];
+const ADMIN_NAV = ["roll", "users", "online", "log", "whs"];
 
-let idleT, toastT, pend = 0;
+let idleT, pingT, toastT, pend = 0;
 
 /* ========== اتصال ========== */
 function busy(on) { pend = Math.max(0, pend + (on ? 1 : -1)); $("bar").hidden = pend <= 0; }
@@ -46,6 +46,14 @@ async function call(action, data) {
     return j;
   } catch (e) { return { ok: false, message: "تعذّر الاتصال بالخادم." }; }
   finally { busy(false); }
+}
+async function sendPing() {
+  if (!S.token || !S.user) return;
+  try {
+    const r = await fetch(API, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "ping", token: S.token }) });
+    const j = await r.json();
+    if (j.code === "AUTH" && S.user) { doLogout(false); $("loginErr").textContent = j.message; }
+  } catch (e) {}
 }
 function toast(m, ok) { const t = $("toast"); t.textContent = m; t.className = "show " + (ok ? "ok" : "err"); clearTimeout(toastT); toastT = setTimeout(() => t.className = "", 4000); }
 function confirm_(msg, title) {
@@ -97,14 +105,6 @@ function resetIdle() { clearTimeout(idleT); if (S.user) idleT = setTimeout(() =>
 let lastAct = 0;
 ["click", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, () => { const n = Date.now(); if (n - lastAct > 5000) { lastAct = n; resetIdle(); } }, { passive: true }));
 
-/* تحرير الجلسة عند إغلاق المتصفح */
-window.addEventListener("pagehide", () => {
-  if (S.token && S.user && navigator.sendBeacon) {
-    const blob = new Blob([JSON.stringify({ action: "logout", token: S.token })], { type: "text/plain;charset=utf-8" });
-    navigator.sendBeacon(API, blob);
-  }
-});
-
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
   const b = $("lgBtn"); b.disabled = true; $("loginErr").textContent = "";
@@ -149,15 +149,18 @@ function enterApp(j) {
   buildWhSelector();
   $("opDate").value = new Date().toISOString().slice(0, 10);
   if (j.first) applySnapshot(j.first); else if (S.currentWh) loadSnapshot();
-  showMainTab("ops", false); nav("movs"); resetIdle();
+  nav("movs");
+  resetIdle();
+  clearInterval(pingT);
+  pingT = setInterval(sendPing, 25000);
 }
 
 async function doLogout(callServer) {
   if (callServer && S.token) await call("logout", {});
-  clearTimeout(idleT);
+  clearTimeout(idleT); clearInterval(pingT);
   S.token = ""; S.user = null; S.whs = []; S.currentWh = "";
   S.master = { cats: [], items: [], docs: [] }; S.data = { items: [], ops: [], truncated: false };
-  S.users = []; S.editLog = []; S.pg = {};
+  S.users = []; S.online = []; S.editLog = []; S.pg = {};
   sessionStorage.removeItem("wms_t");
   document.querySelectorAll("tbody,.pager").forEach(e => e.innerHTML = "");
   ["lgPass", "lgNewPass", "lgNewPass2"].forEach(i => $(i).value = "");
@@ -166,34 +169,24 @@ async function doLogout(callServer) {
 }
 
 /* ========== Navigation ========== */
-function showMainTab(tab, openMenu = true) {
-  document.querySelectorAll(".nav-group").forEach(g => g.classList.toggle("active", g.dataset.main === tab));
-  const subs = (SUBS[tab] || []).filter(s => !s.admin || (S.user && S.user.isAdmin));
-  $("subnav").innerHTML = subs.map(s => `<button class="subnav-btn" data-nav="${s.id}">${s.label}</button>`).join("");
-  document.querySelectorAll(".nav-submenu").forEach(m => m.classList.remove("open"));
-  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("open"));
-  if (openMenu) {
-    document.querySelectorAll(".nav-group").forEach(g => {
-      if (g.dataset.main === tab) {
-        const m = g.querySelector(".nav-submenu");
-        const b = g.querySelector(".nav-btn");
-        if (m) m.classList.add("open");
-        if (b) b.classList.add("open");
-      }
-    });
-  }
-}
 function findMainForNav(id) {
-  for (const k in SUBS) if (SUBS[k].some(s => s.id === id)) return k;
+  for (const k in MAIN_GROUPS) if (MAIN_GROUPS[k].includes(id)) return k;
   return "ops";
 }
 function nav(id) {
   if (ADMIN_NAV.includes(id) && !(S.user && S.user.isAdmin)) return;
-  showMainTab(findMainForNav(id), false);
   S.currentNav = id;
+  if (S.pg[id]) S.pg[id].page = 1;
+  const mainTab = findMainForNav(id);
+  document.querySelectorAll(".nav-group").forEach(g => g.classList.toggle("active", g.dataset.main === mainTab));
+  document.querySelectorAll(".nav-submenu").forEach(m => m.classList.remove("open"));
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("open"));
   document.querySelectorAll(".sec").forEach(s => s.hidden = s.id !== "sec-" + id);
-  document.querySelectorAll(".subnav-btn,[data-nav]").forEach(b => b.classList.toggle("active", b.dataset.nav === id));
+  document.querySelectorAll("[data-nav]").forEach(b => b.classList.toggle("active", b.dataset.nav === id));
   $("secTitle").textContent = TITLES[id] || "";
+  window.scrollTo({ top: 0, behavior: "instant" });
+  document.querySelectorAll(".tbl-wrap").forEach(w => { w.scrollLeft = 0; });
+
   if (id === "movs") paintMovs();
   else if (id === "cats") paintCats();
   else if (id === "items") paintItems();
@@ -201,6 +194,7 @@ function nav(id) {
   else if (id === "whs") loadWhs();
   else if (id === "reports") paintReports();
   else if (id === "users") loadUsers();
+  else if (id === "online") loadOnline();
   else if (id === "log") loadLog();
   else if (id === "roll") paintRoll();
 }
@@ -215,9 +209,11 @@ document.addEventListener("click", e => {
   const sub = e.target.closest("[data-navsub]");
   if (sub) {
     e.preventDefault();
-    const g = sub.closest(".nav-group");
-    const wasOpen = g && g.querySelector(".nav-submenu")?.classList.contains("open");
-    showMainTab(sub.dataset.navsub, !wasOpen);
+    const g = sub.closest(".nav-group"), m = g.querySelector(".nav-submenu"), b = g.querySelector(".nav-btn");
+    const wasOpen = m && m.classList.contains("open");
+    document.querySelectorAll(".nav-submenu").forEach(x => x.classList.remove("open"));
+    document.querySelectorAll(".nav-btn").forEach(x => x.classList.remove("open"));
+    if (!wasOpen && m) { m.classList.add("open"); b.classList.add("open"); }
     return;
   }
   const pg = e.target.closest("[data-pg]");
@@ -248,13 +244,9 @@ async function loadSnapshot() {
   if (!j.ok) return toast(j.message, false);
   applySnapshot(j);
 }
-function applySnapshot(j) {
-  S.master.cats = j.cats || []; S.master.docs = j.docs || [];
-  S.data.items = j.items || []; S.data.ops = j.operations || []; S.data.truncated = !!j.truncated;
 
-  const docOpts = '<option value="">اختر المستند</option>' + S.master.docs.map(d => `<option value="${esc(d[1])}">${esc(d[1])}</option>`).join("");
-  $("opDoc").innerHTML = docOpts;
-
+function syncDropdownOptions() {
+  $("opDoc").innerHTML = '<option value="">اختر المستند</option>' + S.master.docs.map(d => `<option value="${esc(d[1])}">${esc(d[1])}</option>`).join("");
   const itemOpts = '<option value="">كل المواد</option>' + S.data.items.map(i => `<option value="${esc(i[0])}">${esc(i[0])} - ${esc(i[1])}</option>`).join("");
   const docFOpts = '<option value="">كل المستندات</option>' + S.master.docs.map(d => `<option value="${esc(d[1])}">${esc(d[1])}</option>`).join("");
   const users = [...new Set(S.data.ops.map(o => o[8]).filter(Boolean))];
@@ -266,7 +258,12 @@ function applySnapshot(j) {
 
   const cf = $("itemFilterCat");
   if (cf) { const v = cf.value; cf.innerHTML = '<option value="">كل التصنيفات</option>' + S.master.cats.map(c => `<option value="${esc(c[1])}">${esc(c[1])}</option>`).join(""); cf.value = v; }
+}
 
+function applySnapshot(j) {
+  S.master.cats = j.cats || []; S.master.docs = j.docs || [];
+  S.data.items = j.items || []; S.data.ops = j.operations || []; S.data.truncated = !!j.truncated;
+  syncDropdownOptions();
   checkOp();
   if (S.currentNav === "movs") paintMovs();
   else if (S.currentNav === "items") paintItems();
@@ -305,6 +302,7 @@ function actionsHtml(id, opts, sub) {
   if (opts.edit) html += `<button class="btn-icon" data-rowact="edit" data-id="${esc(id)}"${subAttr} title="تعديل">✎</button>`;
   if (opts.setOpening) html += `<button class="btn-icon" data-rowact="opening" data-id="${esc(id)}"${subAttr} title="تحديد رصيد أول المدة">⚖</button>`;
   if (opts.del) html += `<button class="btn-icon danger" data-rowact="del" data-id="${esc(id)}"${subAttr} title="حذف">🗑</button>`;
+  if (opts.kick) html += `<button class="btn-sm danger" data-rowact="kick" data-id="${esc(id)}" title="فصل الجلسة">فصل</button>`;
   html += "</td>";
   return html;
 }
@@ -325,10 +323,14 @@ function filterMovList(sourceRows, scope) {
   return sortRows(rows, S.sort[scope]);
 }
 function paintMovs() {
-  const rows = filterMovList(S.data.ops, "movs"), isAll = S.currentWh === "ALL", canDel = S.user && S.user.isAdmin;
-  $("movsHead").innerHTML = sortHeaders(MOV_COLS, "movs") + (isAll ? "<th>المستودع</th>" : "") + (canDel ? "<th></th>" : "");
-  const cols = (isAll ? 12 : 11) + (canDel ? 1 : 0);
-  paint("movs", rows, r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td><span class="tag ${r[2] === "إدخال" ? "in" : "out"}">${esc(r[2])}</span></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="num">${esc(r[5])}</td><td>${esc(r[6])}</td><td>${esc(r[7])}</td><td>${esc(r[8])}</td><td>${esc(r[9])}</td><td>${esc(r[10])}</td>${isAll ? `<td>${esc(r[11] || "")}</td>` : ""}${canDel ? actionsHtml(r[0], { del: true }, isAll ? (r[12] || "") : S.currentWh) : ""}</tr>`, cols);
+  const rows = filterMovList(S.data.ops, "movs"), isAll = S.currentWh === "ALL", canWrite = S.user && S.user.canWrite;
+  $("movsHead").innerHTML = sortHeaders(MOV_COLS, "movs") + (isAll ? "<th>المستودع</th>" : "") + (canWrite ? "<th>الإجراءات</th>" : "");
+  const cols = (isAll ? 12 : 11) + (canWrite ? 1 : 0);
+  paint("movs", rows, r => {
+    const canModify = canWrite && r[10] !== "مُدوّر";
+    const rowWh = isAll ? (r[12] || "") : S.currentWh;
+    return `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td><span class="tag ${r[2] === "إدخال" ? "in" : "out"}">${esc(r[2])}</span></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="num">${esc(r[5])}</td><td>${esc(r[6])}</td><td>${esc(r[7])}</td><td>${esc(r[8])}</td><td>${esc(r[9])}</td><td><span class="tag ${r[10] === "فعال" ? "in" : ""}">${esc(r[10])}</span></td>${isAll ? `<td>${esc(r[11] || "")}</td>` : ""}${canWrite ? (canModify ? actionsHtml(r[0], { edit: true, del: true }, rowWh) : '<td class="actions"></td>') : ""}</tr>`;
+  }, cols);
   $("movsNote").textContent = isAll ? "عرض مدمج — لا يمكن الإضافة في وضع الكل." : (S.data.truncated ? "يُعرض آخر 600 حركة فقط — التصدير من التقارير يشمل الكل." : "");
 }
 const onMovFilter = debounce(() => {
@@ -341,6 +343,48 @@ const onMovFilter = debounce(() => {
   el.addEventListener("input", onMovFilter);
   el.addEventListener("change", onMovFilter);
 });
+$("btnMovClear").addEventListener("click", () => {
+  ["mfType", "mfStatus", "mfItem", "mfDoc", "mfUser", "mfDateFrom", "mfDateTo", "mfQ"].forEach(id => { if ($(id)) $(id).value = ""; });
+  S.filters.movs = { type: "", status: "", item: "", doc: "", user: "", dateFrom: "", dateTo: "", q: "" };
+  if (S.pg.movs) S.pg.movs.page = 1;
+  paintMovs();
+});
+
+function editMovRow(id, whId) {
+  const targetWh = whId || S.currentWh;
+  if (!targetWh || targetWh === "ALL") return toast("تعذّر تحديد المستودع لهذه الحركة.", false);
+  const r = S.data.ops.find(x => String(x[0]) === String(id) && (!whId || !x[12] || String(x[12]) === String(whId)));
+  if (!r) return;
+  if (r[10] === "مُدوّر") return toast("لا يمكن تعديل حركة مُدوّرة.", false);
+  const itemOpts = S.data.items.filter(i => i[6] === 1 || i[0] === r[3]).map(i => `<option value="${esc(i[0])}" ${i[0] === r[3] ? "selected" : ""}>${esc(i[0])} - ${esc(i[1])}</option>`).join("");
+  const docOpts = S.master.docs.map(d => `<option value="${esc(d[1])}" ${d[1] === r[6] ? "selected" : ""}>${esc(d[1])}</option>`).join("");
+  openModal("تعديل حركة #" + id, `<div class="form-grid">
+    <label>المادة<select id="mdMvItem">${itemOpts}</select></label>
+    <label>النوع<select id="mdMvType"><option ${r[2] === "إدخال" ? "selected" : ""}>إدخال</option><option ${r[2] === "إخراج" ? "selected" : ""}>إخراج</option></select></label>
+    <label>الكمية<input id="mdMvQty" type="number" min="1" step="1" value="${esc(r[5])}"></label>
+    <label>التاريخ<input id="mdMvDate" type="date" value="${esc(r[1])}"></label>
+    <label>المستند<select id="mdMvDoc">${docOpts}</select></label>
+    <label>ملاحظات<input id="mdMvNotes" maxlength="300" value="${esc(r[7])}"></label>
+  </div>`, async () => {
+    const payload = { whId: targetWh, id, itemId: $("mdMvItem").value, moveType: $("mdMvType").value, qty: Number($("mdMvQty").value), date: $("mdMvDate").value, doc: $("mdMvDoc").value, notes: $("mdMvNotes").value };
+    if (!payload.itemId || !(payload.qty >= 1) || payload.qty % 1 !== 0 || !payload.doc) { toast("تحقق من المدخلات.", false); return false; }
+    if (!(await confirm_("حفظ التعديل على الحركة #" + id + "؟", "تأكيد التعديل"))) return false;
+    const j = await call("editMove", payload);
+    toast(j.message, j.ok);
+    if (j.ok) {
+      if (S.currentWh === "ALL") await loadSnapshot();
+      else {
+        const idx = S.data.ops.findIndex(x => String(x[0]) === String(id));
+        if (idx >= 0 && j.op) S.data.ops[idx] = j.op;
+        const it = S.data.items.find(x => x[0] === j.itemId);
+        if (it && j.balance != null) it[5] = String(j.balance);
+        if (j.oldItemId && j.oldBalance != null) { const oit = S.data.items.find(x => x[0] === j.oldItemId); if (oit) oit[5] = String(j.oldBalance); }
+        paintMovs(); checkOp();
+      }
+    }
+    return j.ok;
+  });
+}
 
 async function delMovRow(id, whId) {
   const targetWh = whId || S.currentWh;
@@ -348,7 +392,15 @@ async function delMovRow(id, whId) {
   if (!(await confirm_("حذف الحركة #" + id + "؟ سيتم عكس تأثيرها على الرصيد.", "تأكيد الحذف"))) return;
   const j = await call("delMove", { whId: targetWh, id });
   toast(j.message, j.ok);
-  if (j.ok) await loadSnapshot();
+  if (j.ok) {
+    if (S.currentWh === "ALL") await loadSnapshot();
+    else {
+      S.data.ops = S.data.ops.filter(x => String(x[0]) !== String(id));
+      const it = S.data.items.find(x => x[0] === j.itemId);
+      if (it && j.balance != null) it[5] = String(j.balance);
+      paintMovs(); checkOp();
+    }
+  }
 }
 
 /* item picker */
@@ -378,9 +430,17 @@ function checkOp() {
 $("btnMoveSave").addEventListener("click", async () => {
   const it = pickItem(); if (!it) return;
   if (!(await confirm_("هل تريد حفظ هذه الحركة؟", "تأكيد الحفظ"))) return;
+  $("btnMoveSave").disabled = true;
   const j = await call("addMove", { whId: S.currentWh, itemId: it[0], moveType: $("opType").value, qty: Number($("opQty").value), date: $("opDate").value, doc: $("opDoc").value, notes: $("opNotes").value });
   toast(j.message, j.ok);
-  if (j.ok) { ["opItem", "opQty", "opNotes"].forEach(i => $(i).value = ""); $("opType").value = ""; $("opDoc").value = ""; await loadSnapshot(); }
+  if (j.ok) {
+    ["opItem", "opQty", "opNotes"].forEach(i => $(i).value = ""); $("opType").value = ""; $("opDoc").value = "";
+    if (j.op) S.data.ops.push(j.op);
+    if (j.balance != null) it[5] = String(j.balance);
+    syncDropdownOptions();
+    paintMovs();
+  }
+  checkOp();
 });
 
 /* ========== Row actions dispatch ========== */
@@ -394,6 +454,7 @@ function handleRowAct(act, id, sub) {
     if (S.currentNav === "users") return delUserRow(id);
   }
   if (act === "edit") {
+    if (S.currentNav === "movs") return editMovRow(id, sub);
     if (S.currentNav === "cats") return editCatRow(id);
     if (S.currentNav === "items") return editItemRow(id);
     if (S.currentNav === "docs") return editDocRow(id);
@@ -401,25 +462,34 @@ function handleRowAct(act, id, sub) {
     if (S.currentNav === "users") return editUserRow(id);
   }
   if (act === "opening") return setOpeningRow(id);
+  if (act === "kick") return kickOnlineUser(id);
 }
 
-/* ========== التصنيفات ========== */
+/* ========== التصنيفات (مع عدد المواد) ========== */
+function getCatCounts() {
+  const counts = {};
+  S.data.items.forEach(i => { const c = i[3]; counts[c] = (counts[c] || 0) + 1; });
+  return counts;
+}
 function paintCats() {
   const q = ($("catSearch").value || "").toLowerCase();
-  let rows = q ? S.master.cats.filter(c => (c[0] + " " + c[1]).toLowerCase().includes(q)) : S.master.cats.slice();
+  const counts = getCatCounts();
+  let rows = S.master.cats.map(c => [c[0], c[1], String(counts[c[1]] || 0)]);
+  if (q) rows = rows.filter(c => (c[0] + " " + c[1]).toLowerCase().includes(q));
   rows = sortRows(rows, S.sort.cats);
   const canEdit = S.user && S.user.isAdmin;
-  $("catsHead").innerHTML = sortHeaders(["الرقم التسلسلي", "اسم التصنيف"], "cats") + (canEdit ? "<th></th>" : "");
-  paint("cats", rows, r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td>${canEdit ? actionsHtml(r[0], { edit: true, del: true }) : ""}</tr>`, canEdit ? 3 : 2);
+  $("catsHead").innerHTML = sortHeaders(["الرقم التسلسلي", "اسم التصنيف", "عدد المواد"], "cats") + (canEdit ? "<th></th>" : "");
+  paint("cats", rows, r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="num"><span class="tag">${esc(r[2])}</span></td>${canEdit ? actionsHtml(r[0], { edit: true, del: true }) : ""}</tr>`, canEdit ? 4 : 3);
 }
-$("catSearch").addEventListener("input", debounce(paintCats, 120));
+$("catSearch").addEventListener("input", debounce(() => { if (S.pg.cats) S.pg.cats.page = 1; paintCats(); }, 120));
+$("btnCatClear").addEventListener("click", () => { $("catSearch").value = ""; if (S.pg.cats) S.pg.cats.page = 1; paintCats(); });
 $("btnCatNew").addEventListener("click", () => {
   openModal("إضافة تصنيف", `<div class="form-grid"><label>اسم التصنيف<input id="mdCatName" maxlength="80"></label></div>`, async () => {
     const name = $("mdCatName").value.trim();
     if (!name) { toast("أدخل اسم التصنيف.", false); return false; }
     if (!(await confirm_("إضافة تصنيف «" + name + "»؟", "تأكيد الإضافة"))) return false;
     const j = await call("addCat", { name }); toast(j.message, j.ok);
-    if (j.ok) await loadSnapshot();
+    if (j.ok && j.row) { S.master.cats.push(j.row); syncDropdownOptions(); paintCats(); }
     return j.ok;
   });
 });
@@ -430,7 +500,11 @@ function editCatRow(id) {
     if (!name) { toast("أدخل اسم التصنيف.", false); return false; }
     if (!(await confirm_("تعديل التصنيف؟", "تأكيد التعديل"))) return false;
     const j = await call("editCat", { id, name }); toast(j.message, j.ok);
-    if (j.ok) await loadSnapshot();
+    if (j.ok) {
+      c[1] = name;
+      if (j.oldName && j.oldName !== name) S.data.items.forEach(i => { if (i[3] === j.oldName) i[3] = name; });
+      syncDropdownOptions(); paintCats();
+    }
     return j.ok;
   });
 }
@@ -438,9 +512,12 @@ async function delCatRow(id) {
   const c = S.master.cats.find(x => x[0] === id); if (!c) return;
   if (!(await confirm_("حذف التصنيف «" + c[1] + "»؟", "تأكيد الحذف"))) return;
   const j = await call("delCat", { id }); toast(j.message, j.ok);
-  if (j.ok) await loadSnapshot();
+  if (j.ok) { S.master.cats = S.master.cats.filter(x => x[0] !== id); syncDropdownOptions(); paintCats(); }
 }
-$("btnCatExp").addEventListener("click", () => exportXls("التصنيفات", ["الرقم التسلسلي", "اسم التصنيف"], S.master.cats));
+$("btnCatExp").addEventListener("click", () => {
+  const counts = getCatCounts();
+  exportXls("التصنيفات", ["الرقم التسلسلي", "اسم التصنيف", "عدد المواد"], S.master.cats.map(c => [c[0], c[1], String(counts[c[1]] || 0)]));
+});
 $("btnCatPrint").addEventListener("click", () => window.print());
 
 /* ========== المواد ========== */
@@ -457,14 +534,15 @@ function paintItems() {
     const hasOpen = r[6] === 1;
     const opening = !hasOpen ? '<span class="warn">غير محدد</span>' : esc(r[4]);
     const current = r[5] === "" ? "0" : esc(r[5]);
-    /* رصيد أول المدة ثابت بعد تحديده ولا يُعدّل إلا من المدير */
     const canSetOpen = isAdmin || (canWrite && !hasOpen);
     const opts = { edit: isAdmin, del: isAdmin, setOpening: canSetOpen };
     return `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td class="num">${opening}</td><td class="num"><b>${current}</b></td>${showActions ? actionsHtml(r[0], opts) : ""}</tr>`;
   }, showActions ? 7 : 6);
 }
-$("itemSearch").addEventListener("input", debounce(paintItems, 120));
-$("itemFilterCat").addEventListener("change", paintItems);
+const onItemFilter = debounce(() => { if (S.pg.items) S.pg.items.page = 1; paintItems(); }, 120);
+$("itemSearch").addEventListener("input", onItemFilter);
+$("itemFilterCat").addEventListener("change", onItemFilter);
+$("btnItemClear").addEventListener("click", () => { $("itemSearch").value = ""; $("itemFilterCat").value = ""; if (S.pg.items) S.pg.items.page = 1; paintItems(); });
 $("btnItemNew").addEventListener("click", () => {
   const catsOpts = S.master.cats.map(c => `<option value="${esc(c[1])}">${esc(c[1])}</option>`).join("");
   openModal("إضافة مادة جديدة", `<div class="form-grid"><label>اسم المادة<input id="mdName" maxlength="120"></label><label>الوحدة<input id="mdUnit" maxlength="30"></label><label>التصنيف<select id="mdCat">${catsOpts}</select></label></div>`, async () => {
@@ -472,7 +550,7 @@ $("btnItemNew").addEventListener("click", () => {
     if (!name || !category) { toast("أدخل اسم المادة والتصنيف.", false); return false; }
     if (!(await confirm_("إضافة المادة «" + name + "»؟", "تأكيد الإضافة"))) return false;
     const j = await call("addItem", { name, unit, category }); toast(j.message, j.ok);
-    if (j.ok) await loadSnapshot();
+    if (j.ok && j.row) { S.data.items.push(j.row); syncDropdownOptions(); paintItems(); }
     return j.ok;
   });
 });
@@ -484,7 +562,7 @@ function editItemRow(id) {
     if (!name || !category) { toast("أدخل اسم المادة والتصنيف.", false); return false; }
     if (!(await confirm_("تعديل المادة؟", "تأكيد التعديل"))) return false;
     const j = await call("editItem", { id, name, unit, category }); toast(j.message, j.ok);
-    if (j.ok) await loadSnapshot();
+    if (j.ok) { it[1] = name; it[2] = unit; it[3] = category; syncDropdownOptions(); paintItems(); }
     return j.ok;
   });
 }
@@ -492,7 +570,7 @@ async function delItemRow(id) {
   const it = S.data.items.find(x => x[0] === id); if (!it) return;
   if (!(await confirm_("حذف المادة «" + it[1] + "»؟ لا يمكن التراجع.", "تأكيد الحذف"))) return;
   const j = await call("delItem", { id }); toast(j.message, j.ok);
-  if (j.ok) await loadSnapshot();
+  if (j.ok) { S.data.items = S.data.items.filter(x => x[0] !== id); syncDropdownOptions(); paintItems(); }
 }
 function setOpeningRow(id) {
   if (S.currentWh === "ALL") return toast("اختر مستودعاً محدداً لتحديد رصيد أول المدة.", false);
@@ -505,7 +583,7 @@ function setOpeningRow(id) {
     if (!isFinite(opening) || opening < 0 || opening % 1 !== 0) { toast("أدخل عدداً صحيحاً ≥ 0.", false); return false; }
     if (!(await confirm_("حفظ رصيد أول المدة = " + opening + "؟", "تأكيد الحفظ"))) return false;
     const j = await call("setOpening", { whId: S.currentWh, itemId: id, opening }); toast(j.message, j.ok);
-    if (j.ok) await loadSnapshot();
+    if (j.ok) { it[4] = String(opening); it[5] = String(j.balance); it[6] = 1; paintItems(); checkOp(); }
     return j.ok;
   });
 }
@@ -521,14 +599,15 @@ function paintDocs() {
   $("docsHead").innerHTML = sortHeaders(["الرقم التسلسلي", "اسم المستند"], "docs") + (canEdit ? "<th></th>" : "");
   paint("docs", rows, r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td>${canEdit ? actionsHtml(r[0], { edit: true, del: true }) : ""}</tr>`, canEdit ? 3 : 2);
 }
-$("docSearch").addEventListener("input", debounce(paintDocs, 120));
+$("docSearch").addEventListener("input", debounce(() => { if (S.pg.docs) S.pg.docs.page = 1; paintDocs(); }, 120));
+$("btnDocClear").addEventListener("click", () => { $("docSearch").value = ""; if (S.pg.docs) S.pg.docs.page = 1; paintDocs(); });
 $("btnDocNew").addEventListener("click", () => {
   openModal("إضافة مستند", `<div class="form-grid"><label>اسم المستند<input id="mdDocName" maxlength="80"></label></div>`, async () => {
     const name = $("mdDocName").value.trim();
     if (!name) { toast("أدخل اسم المستند.", false); return false; }
     if (!(await confirm_("إضافة مستند «" + name + "»؟", "تأكيد الإضافة"))) return false;
     const j = await call("addDoc", { name }); toast(j.message, j.ok);
-    if (j.ok) await loadSnapshot();
+    if (j.ok && j.row) { S.master.docs.push(j.row); syncDropdownOptions(); paintDocs(); }
     return j.ok;
   });
 });
@@ -539,7 +618,11 @@ function editDocRow(id) {
     if (!name) { toast("أدخل اسم المستند.", false); return false; }
     if (!(await confirm_("تعديل المستند؟", "تأكيد التعديل"))) return false;
     const j = await call("editDoc", { id, name }); toast(j.message, j.ok);
-    if (j.ok) await loadSnapshot();
+    if (j.ok) {
+      d[1] = name;
+      if (j.oldName && j.oldName !== name) S.data.ops.forEach(o => { if (o[6] === j.oldName) o[6] = name; });
+      syncDropdownOptions(); paintDocs();
+    }
     return j.ok;
   });
 }
@@ -547,30 +630,23 @@ async function delDocRow(id) {
   const d = S.master.docs.find(x => x[0] === id); if (!d) return;
   if (!(await confirm_("حذف المستند «" + d[1] + "»؟", "تأكيد الحذف"))) return;
   const j = await call("delDoc", { id }); toast(j.message, j.ok);
-  if (j.ok) await loadSnapshot();
+  if (j.ok) { S.master.docs = S.master.docs.filter(x => x[0] !== id); syncDropdownOptions(); paintDocs(); }
 }
 $("btnDocExp").addEventListener("click", () => exportXls("المستندات", ["الرقم التسلسلي", "اسم المستند"], S.master.docs));
 $("btnDocPrint").addEventListener("click", () => window.print());
 
-/* ========== المستودعات ========== */
+/* ========== المستودعات (للمدير فقط) ========== */
 async function refreshWhList() {
   const init = await call("init", {});
-  if (init.ok) {
-    S.whs = init.warehouses || [];
-    buildWhSelector();
-  }
+  if (init.ok) { S.whs = init.warehouses || []; buildWhSelector(); }
 }
 async function loadWhs() {
-  const isAdmin = S.user && S.user.isAdmin;
-  let list = S.whs.map(w => ({ id: w.id, name: w.name, status: "نشط", createdAt: "-" }));
-  if (isAdmin) {
-    const j = await call("listWh", {});
-    if (!j.ok) return toast(j.message, false);
-    list = j.warehouses;
-  }
-  S._whList = list;
-  $("whsHead").innerHTML = "<th>ID</th><th>اسم المستودع</th><th>الحالة</th><th>تاريخ الإنشاء</th>" + (isAdmin ? "<th></th>" : "");
-  paint("whs", list, w => `<tr><td>${esc(w.id)}</td><td>${esc(w.name)}</td><td>${esc(w.status)}</td><td>${esc(w.createdAt)}</td>${isAdmin ? actionsHtml(w.id, { edit: true, del: true }) : ""}</tr>`, isAdmin ? 5 : 4);
+  if (!(S.user && S.user.isAdmin)) return;
+  const j = await call("listWh", {});
+  if (!j.ok) return toast(j.message, false);
+  S._whList = j.warehouses;
+  $("whsHead").innerHTML = "<th>ID</th><th>اسم المستودع</th><th>الحالة</th><th>تاريخ الإنشاء</th><th></th>";
+  paint("whs", j.warehouses, w => `<tr><td>${esc(w.id)}</td><td>${esc(w.name)}</td><td><span class="tag ${w.status === "نشط" ? "in" : "out"}">${esc(w.status)}</span></td><td>${esc(w.createdAt)}</td>${actionsHtml(w.id, { edit: true, del: true })}</tr>`, 5);
 }
 $("btnWhNew").addEventListener("click", () => {
   openModal("إنشاء مستودع جديد", `<div class="form-grid"><label>اسم المستودع<input id="mdWhName" maxlength="80"></label></div>`, async () => {
@@ -621,6 +697,12 @@ const onRepFilter = debounce(() => {
   el.addEventListener("input", onRepFilter);
   el.addEventListener("change", onRepFilter);
 });
+$("btnRepClear").addEventListener("click", () => {
+  ["rfType", "rfStatus", "rfItem", "rfDoc", "rfUser", "rfDateFrom", "rfDateTo", "rfQ"].forEach(id => { if ($(id)) $(id).value = ""; });
+  S.filters.reports = { type: "", status: "", item: "", doc: "", user: "", dateFrom: "", dateTo: "", q: "" };
+  if (S.pg.reports) S.pg.reports.page = 1;
+  paintReports();
+});
 $("btnRepPrint").addEventListener("click", () => window.print());
 $("btnRepExp").addEventListener("click", async () => {
   let source = S.data.ops;
@@ -634,7 +716,7 @@ $("btnRepExp").addEventListener("click", async () => {
   exportXls("تقرير_الحركات", head, rows);
 });
 
-/* ========== المستخدمون (مع قائمة منسدلة متعددة الاختيار للمستودعات) ========== */
+/* ========== المستخدمون ========== */
 function buildWhDropdownHtml(selectedIds) {
   const sel = new Set((selectedIds || []).map(String));
   const label = sel.size ? S.whs.filter(w => sel.has(String(w.id))).map(w => w.name).join("، ") : "اختر المستودعات…";
@@ -702,6 +784,21 @@ async function delUserRow(id) {
 $("btnUserExp").addEventListener("click", () => exportXls("المستخدمون", ["المعرف", "اسم المستخدم", "الاسم الكامل", "البريد", "الصلاحية", "المستودعات"], S.users.map(u => [u.id, u.username, u.fullName, u.email, u.role, u.role === "مدير" ? "الكل" : u.warehouses.join("، ")])));
 $("btnUserPrint").addEventListener("click", () => window.print());
 
+/* ========== المستخدمون المتصلون ========== */
+async function loadOnline() {
+  const j = await call("listOnline", {}); if (!j.ok) return toast(j.message, false);
+  S.online = j.online || [];
+  $("onlineHead").innerHTML = "<th>اسم المستخدم</th><th>الاسم الكامل</th><th>الصلاحية</th><th>وقت الدخول</th><th>آخر نشاط</th><th>الحالة</th><th></th>";
+  paint("online", S.online, u => `<tr><td>${esc(u.username)}</td><td>${esc(u.fullName)}</td><td>${esc(u.role)}</td><td>${esc(u.loginAt)}</td><td>${esc(u.lastSeen)}</td><td><span class="tag in">متصل</span></td>${u.isSelf ? '<td class="actions"><span class="hint">جلستك</span></td>' : actionsHtml(u.username, { kick: true })}</tr>`, 7);
+}
+async function kickOnlineUser(username) {
+  if (!(await confirm_("فصل جلسة المستخدم «" + username + "»؟ سيُطلب منه تسجيل الدخول مجدداً.", "تأكيد الفصل"))) return;
+  const j = await call("kickUser", { username });
+  toast(j.message, j.ok);
+  if (j.ok) await loadOnline();
+}
+$("btnOnlineRef").addEventListener("click", loadOnline);
+
 /* ========== سجل العمليات ========== */
 async function loadLog() {
   const j = await call("getLog", { limit: 1000 }); if (!j.ok) return toast(j.message, false);
@@ -762,5 +859,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
 (async function boot() {
   if (!S.token) return showLogin();
   const j = await call("init", {});
-  if (j.ok) enterApp(j); else { S.token = ""; sessionStorage.removeItem("wms_t"); showLogin(); }
+  if (j.ok) enterApp(j);
+  else if (j.code === "AUTH") { S.token = ""; sessionStorage.removeItem("wms_t"); showLogin(); $("loginErr").textContent = j.message || ""; }
+  else { showLogin(); $("loginErr").textContent = j.message || "تعذّر الاتصال بالخادم."; }
 })();
