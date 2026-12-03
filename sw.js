@@ -1,4 +1,4 @@
-var CACHE_NAME = "tartous-wms-v4";
+var CACHE_NAME = "tartous-wms-v5";
 var ASSETS_TO_CACHE = ["./", "./index.html", "./app.js", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", function (e) {
   self.skipWaiting();
