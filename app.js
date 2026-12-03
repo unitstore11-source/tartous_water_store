@@ -1,9 +1,18 @@
 "use strict";
-const API = "https://script.google.com/macros/s/AKfycbztlRNclmYe1EJeFfrz0ZI1ygexY6HdNLrztMKzB4jw1gvLPnihj70Ofe26kT4UBKnRfQ/exec";
+const API = "https://script.google.com/macros/s/AKfycbymq5uzaQNHylU56Ulh1Bx6kcH3Is6noQbsx1I38aMHdmEV3Z_dHr4JFFOxItUmDAKf8Q/exec";
 const PAGE = 50, IDLE_MS = 15 * 60 * 1000;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const debounce = (fn, ms = 150) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+function getClientId() {
+  let cid = localStorage.getItem("wms_cid");
+  if (!cid) {
+    cid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + "_" + Math.random().toString(36).slice(2));
+    localStorage.setItem("wms_cid", cid);
+  }
+  return cid;
+}
 
 const S = {
   token: sessionStorage.getItem("wms_t") || "", user: null,
@@ -109,7 +118,7 @@ let lastAct = 0;
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
   const b = $("lgBtn"); b.disabled = true; $("loginErr").textContent = "";
-  const data = { username: $("lgUser").value, password: $("lgPass").value };
+  const data = { username: $("lgUser").value, password: $("lgPass").value, clientId: getClientId() };
   if ($("lgChangePw").checked) {
     const np = $("lgNewPass").value, np2 = $("lgNewPass2").value;
     if (!np || np.length < 8) { $("loginErr").textContent = "كلمة المرور الجديدة 8 أحرف على الأقل."; b.disabled = false; return; }
@@ -153,7 +162,7 @@ function enterApp(j) {
   nav("movs");
   resetIdle();
   clearInterval(pingT);
-  pingT = setInterval(sendPing, 25000);
+  pingT = setInterval(sendPing, 20000);
 }
 
 async function doLogout(callServer) {
@@ -252,7 +261,11 @@ async function loadSnapshot() {
 }
 
 function syncDropdownOptions() {
+  /* الحفاظ على قيمة المستند المختارة عند التبديل بين المستودعات */
+  const prevDoc = $("opDoc").value;
   $("opDoc").innerHTML = '<option value="">اختر المستند</option>' + S.master.docs.map(d => `<option value="${esc(d[1])}">${esc(d[1])}</option>`).join("");
+  if (prevDoc && S.master.docs.some(d => d[1] === prevDoc)) $("opDoc").value = prevDoc;
+
   const itemOpts = '<option value="">كل المواد</option>' + S.data.items.map(i => `<option value="${esc(i[0])}">${esc(i[0])} - ${esc(i[1])}</option>`).join("");
   const docFOpts = '<option value="">كل المستندات</option>' + S.master.docs.map(d => `<option value="${esc(d[1])}">${esc(d[1])}</option>`).join("");
   const users = [...new Set(S.data.ops.map(o => o[8]).filter(Boolean))];
@@ -332,10 +345,12 @@ function paintMovs() {
   const rows = filterMovList(S.data.ops, "movs"), isAll = S.currentWh === "ALL", canWrite = S.user && S.user.canWrite;
   $("movsHead").innerHTML = sortHeaders(MOV_COLS, "movs") + (isAll ? "<th>المستودع</th>" : "") + (canWrite ? "<th>الإجراءات</th>" : "");
   const cols = (isAll ? 12 : 11) + (canWrite ? 1 : 0);
+  const allIdxMap = isAll ? new Map(rows.map((row, idx) => [row, idx + 1])) : null;
   paint("movs", rows, r => {
     const canModify = canWrite && r[10] !== "مُدوّر";
     const rowWh = isAll ? (r[12] || "") : S.currentWh;
-    return `<tr><td class="num">${esc(r[0])}</td><td>${esc(r[1])}</td><td><span class="tag ${r[2] === "إدخال" ? "in" : "out"}">${esc(r[2])}</span></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="num">${esc(r[5])}</td><td>${esc(r[6])}</td><td>${esc(r[7])}</td><td>${esc(r[8])}</td><td>${esc(r[9])}</td><td><span class="tag ${r[10] === "فعال" ? "in" : ""}">${esc(r[10])}</span></td>${isAll ? `<td>${esc(r[11] || "")}</td>` : ""}${canWrite ? (canModify ? actionsHtml(r[0], { edit: true, del: true }, rowWh) : '<td class="actions"></td>') : ""}</tr>`;
+    const dispId = isAll ? allIdxMap.get(r) : r[0];
+    return `<tr><td class="num">${esc(dispId)}</td><td>${esc(r[1])}</td><td><span class="tag ${r[2] === "إدخال" ? "in" : "out"}">${esc(r[2])}</span></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="num">${esc(r[5])}</td><td>${esc(r[6])}</td><td>${esc(r[7])}</td><td>${esc(r[8])}</td><td>${esc(r[9])}</td><td><span class="tag ${r[10] === "فعال" ? "in" : ""}">${esc(r[10])}</span></td>${isAll ? `<td>${esc(r[11] || "")}</td>` : ""}${canWrite ? (canModify ? actionsHtml(r[0], { edit: true, del: true }, rowWh) : '<td class="actions"></td>') : ""}</tr>`;
   }, cols);
   $("movsNote").textContent = isAll ? "عرض مدمج — لا يمكن الإضافة في وضع الكل." : (S.data.truncated ? "يُعرض آخر 600 حركة فقط — التصدير من التقارير يشمل الكل." : "");
 }
@@ -471,7 +486,7 @@ function handleRowAct(act, id, sub) {
   if (act === "kick") return kickOnlineUser(id);
 }
 
-/* ========== التصنيفات (مع عدد المواد) ========== */
+/* ========== التصنيفات ========== */
 function getCatCounts() {
   const counts = {};
   S.data.items.forEach(i => { const c = i[3]; counts[c] = (counts[c] || 0) + 1; });
@@ -691,7 +706,8 @@ function paintReports() {
   rows.forEach(r => { const q = Number(r[5]) || 0; if (r[2] === "إدخال") ai += q; else if (r[2] === "إخراج") ao += q; });
   $("rpSum").innerHTML = `عدد الحركات: <b>${rows.length}</b> | إجمالي الإدخال: <b>${ai}</b> | إجمالي الإخراج: <b>${ao}</b>`;
   $("reportsHead").innerHTML = sortHeaders(MOV_COLS, "reports") + (isAll ? "<th>المستودع</th>" : "");
-  paint("reports", rows, r => `<tr><td class="num">${esc(r[0])}</td><td>${esc(r[1])}</td><td><span class="tag ${r[2] === "إدخال" ? "in" : "out"}">${esc(r[2])}</span></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="num">${esc(r[5])}</td><td>${esc(r[6])}</td><td>${esc(r[7])}</td><td>${esc(r[8])}</td><td>${esc(r[9])}</td><td>${esc(r[10])}</td>${isAll ? `<td>${esc(r[11] || "")}</td>` : ""}</tr>`, isAll ? 12 : 11);
+  const allRepMap = isAll ? new Map(rows.map((row, idx) => [row, idx + 1])) : null;
+  paint("reports", rows, r => `<tr><td class="num">${esc(isAll ? allRepMap.get(r) : r[0])}</td><td>${esc(r[1])}</td><td><span class="tag ${r[2] === "إدخال" ? "in" : "out"}">${esc(r[2])}</span></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="num">${esc(r[5])}</td><td>${esc(r[6])}</td><td>${esc(r[7])}</td><td>${esc(r[8])}</td><td>${esc(r[9])}</td><td>${esc(r[10])}</td>${isAll ? `<td>${esc(r[11] || "")}</td>` : ""}</tr>`, isAll ? 12 : 11);
 }
 const onRepFilter = debounce(() => {
   S.filters.reports = { type: $("rfType").value, status: $("rfStatus").value, item: $("rfItem").value, doc: $("rfDoc").value, user: $("rfUser").value, dateFrom: $("rfDateFrom").value, dateTo: $("rfDateTo").value, q: $("rfQ").value };
@@ -717,12 +733,12 @@ $("btnRepExp").addEventListener("click", async () => {
     if (j.ok && j.operations) source = j.operations;
   }
   const isAll = S.currentWh === "ALL";
-  const rows = filterMovList(source, "reports").map(r => r.slice(0, isAll ? 12 : 11));
+  const rows = filterMovList(source, "reports").map((r, idx) => { const c = r.slice(0, isAll ? 12 : 11); if (isAll) c[0] = String(idx + 1); return c; });
   const head = [...MOV_COLS]; if (isAll) head.push("المستودع");
   exportXls("تقرير_الحركات", head, rows);
 });
 
-/* ========== المستخدمون (مع حالة الاتصال وخيار الفصل) ========== */
+/* ========== المستخدمون ========== */
 function buildWhDropdownHtml(selectedIds) {
   const sel = new Set((selectedIds || []).map(String));
   const label = sel.size ? S.whs.filter(w => sel.has(String(w.id))).map(w => w.name).join("، ") : "اختر المستودعات…";
@@ -800,7 +816,7 @@ async function delUserRow(id) {
 $("btnUserExp").addEventListener("click", () => exportXls("المستخدمون", ["المعرف", "اسم المستخدم", "الاسم الكامل", "البريد", "الصلاحية", "المستودعات", "الحالة"], S.users.map(u => [u.id, u.username, u.fullName, u.email, u.role, u.role === "مدير" ? "الكل" : u.warehouses.join("، "), u.online ? "متصل حالياً" : "غير متصل"])));
 $("btnUserPrint").addEventListener("click", () => window.print());
 
-/* ========== سجل العمليات (يُفلتر حسب المستودع النشط) ========== */
+/* ========== سجل العمليات ========== */
 function filteredLogRows() {
   if (S.currentWh === "ALL") return S.editLog;
   const wh = S.whs.find(w => String(w.id) === String(S.currentWh));
@@ -840,7 +856,7 @@ function exportXls(name, head, rows) {
     const isNum = /^-?\d+(\.\d+)?$/.test(s);
     return '<Cell><Data ss:Type="' + (isNum ? "Number" : "String") + '">' + esc(s) + '</Data></Cell>';
   };
-  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">\n<Styles><Style ss:ID="h"><Font ss:Bold="1"/><Interior ss:Color="#DDEBF7" ss:Pattern="Solid"/></Style></Styles>\n<Worksheet ss:Name="تقرير"><Table>\n<Row>' + head.map(h => '<Cell ss:StyleID="h"><Data ss:Type="String">' + esc(h) + '</Data></Cell>').join('') + '</Row>\n' + rows.map(r => '<Row>' + r.map(cell).join('') + '</Row>').join('\n') + '\n</Table></Worksheet></Workbook>';
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">\n<Styles><Style ss:ID="h"><Font ss:Bold="1"/><Interior ss:Color="#D9EEF9" ss:Pattern="Solid"/></Style></Styles>\n<Worksheet ss:Name="تقرير"><Table>\n<Row>' + head.map(h => '<Cell ss:StyleID="h"><Data ss:Type="String">' + esc(h) + '</Data></Cell>').join('') + '</Row>\n' + rows.map(r => '<Row>' + r.map(cell).join('') + '</Row>').join('\n') + '\n</Table></Worksheet></Workbook>';
   const blob = new Blob(["\ufeff" + xml], { type: "application/vnd.ms-excel;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -849,7 +865,7 @@ function exportXls(name, head, rows) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-/* ========== Enter: نقل للحقل التالي ========== */
+/* ========== Enter: نقل للحقل التالي ومن الملاحظات لزر الحفظ ========== */
 document.addEventListener("keydown", e => {
   if (e.key !== "Enter" || e.shiftKey || e.ctrlKey) return;
   if (e.target.closest("#loginForm")) return;
@@ -857,6 +873,11 @@ document.addEventListener("keydown", e => {
   if (!el || !["INPUT", "SELECT"].includes(el.tagName)) return;
   if (el.closest("#modalOverlay")) return;
   e.preventDefault();
+  if (el.id === "opNotes") {
+    const saveBtn = $("btnMoveSave");
+    if (saveBtn) saveBtn.focus();
+    return;
+  }
   const container = el.closest(".form-row") || el.closest(".form-grid") || el.closest(".card");
   if (!container) return;
   const fields = [...container.querySelectorAll("input:not([readonly]):not([type=checkbox]),select")].filter(x => x.offsetParent !== null);
