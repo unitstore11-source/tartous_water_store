@@ -1,5 +1,5 @@
 "use strict";
-const API = "PUT_YOUR_WEB_APP_URL_HERE";
+const API = "https://script.google.com/macros/s/AKfycbzufAXNY3SfZQO4wnv0sRFVRLLjqnGcdMNTlDpsWTIWolZat15Vq--nMPWLJJpCLoxyng/exec";
 const PAGE = 50, IDLE_MS = 15 * 60 * 1000;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
