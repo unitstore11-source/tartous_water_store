@@ -21,7 +21,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Ari
 button{cursor:pointer;font:inherit;font-size:13px;padding:8px 15px;border:1px solid var(--pri);background:var(--pri);color:#fff;border-radius:8px;transition:.15s ease;font-weight:500}
 button:hover:not(:disabled){background:var(--pri-d);border-color:var(--pri-d)}
 button:disabled{opacity:.45;cursor:not-allowed}
-button.btn-sm{padding:5px 11px;font-size:12.5px}
+button.btn-sm{padding:4px 10px;font-size:12px}
 button.sub{background:#fff;color:var(--pri);border-color:var(--border)}
 button.sub:hover:not(:disabled){background:var(--pri-l);border-color:#bfdbfe}
 button.btn-clear{color:var(--mut);border-color:#cbd5e1}
@@ -64,7 +64,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri);box
 .topbar .user-area button{background:rgba(255,255,255,.16);border-color:transparent;color:#fff;padding:6px 14px}
 .topbar .user-area button:hover{background:rgba(255,255,255,.28)}
 
-/* Single Clean Nav (no redundant second bar) */
+/* Single Clean Nav */
 .topnav{background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:stretch;padding:0 16px;gap:4px;overflow:visible;position:sticky;top:56px;z-index:50;box-shadow:0 1px 4px rgba(15,23,42,.04)}
 .nav-group{position:relative;flex-shrink:0}
 .nav-btn{background:transparent;border:0;color:var(--mut);padding:13px 16px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;border-bottom:3px solid transparent;border-radius:8px 8px 0 0;transition:background .15s,color .15s}
@@ -252,7 +252,6 @@ td.actions .btn-icon{margin:0 2px}
       <button class="nav-btn" data-navsub="settings" data-admin>الإعدادات <span class="arrow">▾</span></button>
       <div class="nav-submenu">
         <button data-nav="users" data-admin>المستخدمون</button>
-        <button data-nav="online" data-admin>المستخدمون المتصلون</button>
       </div>
     </div>
   </nav>
@@ -260,7 +259,7 @@ td.actions .btn-icon{margin:0 2px}
   <main>
     <div class="page-title">
       <span id="secTitle">جدول الحركات</span>
-      <div class="wh-picker">
+      <div class="wh-picker" id="whPickerBox">
         <label for="whSel">المستودع النشط:</label>
         <select id="whSel"></select>
       </div>
@@ -382,21 +381,12 @@ td.actions .btn-icon{margin:0 2px}
     <section class="card sec" id="sec-users" hidden>
       <div class="toolbar noprint">
         <button class="sub" id="btnUserNew">＋ إضافة مستخدم</button>
+        <button class="sub" id="btnUserRef">↻ تحديث حالة الاتصال</button>
         <button class="sub" id="btnUserPrint">🖨 طباعة</button>
         <button class="sub" id="btnUserExp">📊 تصدير Excel</button>
       </div>
       <div class="tbl-wrap"><table><thead><tr id="usersHead"></tr></thead><tbody id="usersBody"></tbody></table></div>
       <div class="pager" id="usersPager"></div>
-    </section>
-
-    <!-- المستخدمون المتصلون -->
-    <section class="card sec" id="sec-online" hidden>
-      <h3>المستخدمون المتصلون حالياً</h3>
-      <div class="toolbar noprint">
-        <button class="sub" id="btnOnlineRef">↻ تحديث القائمة</button>
-      </div>
-      <div class="tbl-wrap"><table><thead><tr id="onlineHead"></tr></thead><tbody id="onlineBody"></tbody></table></div>
-      <div class="pager" id="onlinePager"></div>
     </section>
 
     <!-- سجل العمليات -->
