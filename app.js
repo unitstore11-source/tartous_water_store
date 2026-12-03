@@ -1,5 +1,5 @@
 "use strict";
-const API = "https://script.google.com/macros/s/AKfycbwKrsOVuKOoFrtvd0bk3t_tuwaio-MCJ1THDXgOySM7z9NSzSY2FbHAb38WScXTGdTdQw/exec";
+const API = "https://script.google.com/macros/s/AKfycbx_Z2AMWPeV0lnb9AtuZX7ALs9GrHMqe9rM64iopRiXNNak0w4Z5QEk98eISi2BUKTK1Q/exec";
 const PAGE = 50, IDLE_MS = 15 * 60 * 1000;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
